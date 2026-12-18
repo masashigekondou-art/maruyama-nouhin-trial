@@ -137,9 +137,12 @@ function nextNo(prefix) {
 }
 
 /* ====== 設定 ====== */
+// 記録係（スプレッドシート）の住所。これ自体は秘密ではない（合言葉がないと読み書きできない）
+const DEFAULT_API = '';
 let cfg = Object.assign({ apiUrl: '', key: '', staff: '', paper: 384 }, LS.get('cfg', {}));
 const saveCfg = () => LS.set('cfg', cfg);
-const isDemo = () => !cfg.apiUrl;
+const apiUrl = () => cfg.apiUrl || DEFAULT_API;
+const isDemo = () => !apiUrl() || !cfg.key;
 
 /* ====== お試しデータ（本番の表ができたら使わない） ====== */
 function demoSeed() {
@@ -202,6 +205,8 @@ const Demo = {
       }
     } else if (action === 'stockin') {
       if (!db.stockins.some(s => s.id === data.id)) db.stockins.push(data);
+    } else if (action === 'saveStore' || action === 'saveProduct') {
+      applyMasterEdit(db, action, data);
     } else throw new AppError('知らない操作です: ' + action);
     LS.set('demo_db', db);
     return { ok: true };
@@ -211,7 +216,7 @@ const Demo = {
 /* ====== 記録係（スプレッドシート）とのやりとり ====== */
 async function api(action, data) {
   if (isDemo()) { await sleep(120); return Demo.handle(action, data); }
-  const res = await fetch(cfg.apiUrl, { method: 'POST', body: JSON.stringify({ key: cfg.key, action, data }) });
+  const res = await fetch(apiUrl(), { method: 'POST', body: JSON.stringify({ key: cfg.key, action, data }) });
   let j; try { j = await res.json(); } catch (e) { throw new AppError('記録係の返事が読めません（URLを確認）'); }
   if (!j.ok) throw new AppError(j.error || '記録係でエラー');
   return action === 'master' ? j.data : j;
@@ -220,8 +225,22 @@ let M = LS.get('master', null);
 let queue = LS.get('queue', []);
 let flushing = false;
 
+// お店・商品の設定変更を台帳に当てる（スマホの手元の台帳と、お試しデータの両方で使う）
+function applyMasterEdit(t, action, data) {
+  if (action === 'saveStore') {
+    const s = data.store, i = t.stores.findIndex(x => x.code === s.code);
+    if (i >= 0) t.stores[i] = { ...t.stores[i], ...s }; else t.stores.push(s);
+    t.prices[s.code] = t.prices[s.code] || {};
+    for (const [k, v] of Object.entries(data.prices || {})) { if (v == null) delete t.prices[s.code][k]; else t.prices[s.code][k] = v; }
+  } else if (action === 'saveProduct') {
+    const p = data.product, i = t.products.findIndex(x => x.code === p.code);
+    if (i >= 0) t.products[i] = { ...t.products[i], ...p }; else t.products.push(p);
+    if (t.stock && t.stock[p.code] === undefined) t.stock[p.code] = 0;
+  }
+}
 function applyLocal(action, data) {
   if (!M) return;
+  if (action === 'saveStore' || action === 'saveProduct') { applyMasterEdit(M, action, data); LS.set('master', M); return; }
   if (action === 'deliver') {
     for (const l of data.lines) M.stock[l.code] = (M.stock[l.code] || 0) - l.qty;
     if (!data.paidNow) M.unpaid.push({ id: data.id, no: data.no, at: data.at, store: data.store, lines: data.lines });
@@ -270,8 +289,16 @@ window.addEventListener('online', flush);
 setInterval(flush, 60000);
 
 /* ====== 台帳を引く ====== */
-const product = code => M.products.find(p => p.code === code);
-const store = code => M.stores.find(s => s.code === code);
+const on = x => x && x.active !== false;            // 「使う」になっているもの
+const product = code => M.products.find(p => p.code === code && on(p));
+const store = code => M.stores.find(s => s.code === code && on(s));
+const activeProducts = () => M.products.filter(on);
+const activeStores = () => M.stores.filter(on);
+function ean13Check(d12) { let s = 0; for (let i = 0; i < 12; i++) s += Number(d12[i]) * (i % 2 ? 3 : 1); return String((10 - s % 10) % 10); }
+function newInstoreCode(prefix) {   // 20＝麺など自社商品／29＝お店。お店の中だけで使う番号
+  const used = new Set([...M.products, ...M.stores].map(x => x.code));
+  for (;;) { const body = prefix + String(Math.floor(Math.random() * 1e10)).padStart(10, '0'); const c = body + ean13Check(body); if (!used.has(c)) return c; }
+}
 const priceOf = (sc, pc) => { const v = M.prices?.[sc]?.[pc]; return v === undefined || v === '' || v === null ? null : Number(v); };
 function calcSums(lines) {
   const byRate = {};
@@ -560,6 +587,7 @@ Views.home = () => {
       <button class="big" data-go="stockin">入庫する<small>作った・仕入れた</small></button>
       <button class="big" data-go="stock">在庫を見る</button>
       <button class="big" data-go="history">発行した控え<small>再印刷もここ</small></button>
+      <button class="big" data-go="admin">お店・商品の設定<small>卸値・支払い方法</small></button>
     </div>
     <p class="muted" style="margin-top:16px">担当：<b>${esc(cfg.staff || '未設定')}</b>　<a href="#" id="toSettings">設定</a><br>
     台帳の更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}　端末：${deviceTag}</p>`;
@@ -577,7 +605,7 @@ Views.pickStore = ({ next }) => {
   setTitle(next === 'collect' ? '集金：お店を選ぶ' : '納品：お店を選ぶ');
   const unpaidBy = {};
   for (const u of M.unpaid) unpaidBy[u.store] = (unpaidBy[u.store] || 0) + calcSums(u.lines).total;
-  let stores = [...M.stores];
+  let stores = activeStores();
   if (next === 'collect') stores.sort((a, b) => (unpaidBy[b.code] || 0) - (unpaidBy[a.code] || 0));
   $('#view').innerHTML = `
     ${camHTML('お店のバーコードを映すと選べます')}
@@ -605,7 +633,7 @@ Views.pickStore = ({ next }) => {
 Views.cart = () => {
   const s = store(cart.store);
   setTitle('納品：' + s.name);
-  const prods = M.products;
+  const prods = activeProducts();
   $('#view').innerHTML = `
     ${camHTML('タレのバーコード／麺の表をピッ')}
     ${manualHTML}
@@ -615,7 +643,7 @@ Views.cart = () => {
     <div class="card" id="lines" style="padding:0"></div>`;
   const onCode = code => {
     const p = product(code);
-    if (!p) { beep(false); toast('登録されていないバーコード：' + code, 3000); return; }
+    if (!p) { beep(false); offerRegister(code); return; }
     beep(true);
     if (p.kind === '麺') askQty(p); else { add(p, 1); toast(`${p.name} +1`); }
   };
@@ -766,11 +794,11 @@ Views.stockin = () => {
     ${camHTML('入れる商品のバーコードをピッ')}
     ${manualHTML}
     <div class="card"><h2>タップでも選べます</h2><div class="chips">
-      ${M.products.map(p => `<button class="${p.kind === '麺' ? 'm' : 't'}" data-p="${esc(p.code)}">${esc(p.name)}<br><small class="muted">在庫 ${M.stock[p.code] ?? 0}</small></button>`).join('')}
+      ${activeProducts().map(p => `<button class="${p.kind === '麺' ? 'm' : 't'}" data-p="${esc(p.code)}">${esc(p.name)}<br><small class="muted">在庫 ${M.stock[p.code] ?? 0}</small></button>`).join('')}
     </div></div>`;
   const onCode = code => {
     const p = product(code);
-    if (!p) { beep(false); toast('登録されていないバーコード：' + code, 3000); return; }
+    if (!p) { beep(false); offerRegister(code); return; }
     beep(true);
     let kind = p.kind === '麺' ? '製造' : '仕入';
     const cur = M.stock[p.code] ?? 0;
@@ -800,7 +828,7 @@ Views.stockin = () => {
 
 Views.stock = () => {
   setTitle('在庫');
-  const rows = k => M.products.filter(p => p.kind === k).map(p => { const n = M.stock[p.code] ?? 0; return `<tr><td>${esc(p.name)}</td><td class="r ${n < 0 ? 'neg' : ''}">${n}${esc(p.unit)}</td></tr>`; }).join('');
+  const rows = k => activeProducts().filter(p => p.kind === k).map(p => { const n = M.stock[p.code] ?? 0; return `<tr><td>${esc(p.name)}</td><td class="r ${n < 0 ? 'neg' : ''}">${n}${esc(p.unit)}</td></tr>`; }).join('');
   $('#view').innerHTML = `<div class="card"><h2>麺</h2><table>${rows('麺')}</table></div>
     <div class="card"><h2>タレ</h2><table>${rows('タレ')}</table></div>
     <p class="muted">マイナスは「入庫の記録が足りない」しるしです。数え直しで合わせられます。<br>更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}</p>
@@ -821,16 +849,20 @@ Views.settings = () => {
   setTitle('設定');
   const failed = LS.get('failed', []);
   $('#view').innerHTML = `
-    <div class="card"><h2>担当者</h2>
-      <select id="st"><option value="">（選んでください）</option>${(M?.staff || []).map(n => `<option ${n === cfg.staff ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="card"><h2>担当者（このスマホを使う人）</h2>
+      <input id="st" list="stl" value="${esc(cfg.staff)}" placeholder="名前を選ぶか入れる">
+      <datalist id="stl">${(M?.staff || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <p class="muted">領収書の「担当」と、記録の「だれが」に入ります。</p></div>
     <div class="card"><h2>プリンター</h2>
       <label class="f">用紙の幅</label>
       <select id="pw"><option value="384" ${cfg.paper == 384 ? 'selected' : ''}>58mm（小さい方）</option><option value="576" ${cfg.paper == 576 ? 'selected' : ''}>80mm（大きい方）</option></select>
       <div class="row" style="margin-top:10px"><button class="btn grow" id="bc">つなぐ</button><button class="btn grow" id="bt">試し印刷</button></div>
       <p class="muted" id="bs">${BT.ch ? 'つながっています' : 'まだつないでいません'}</p></div>
-    <div class="card"><h2>記録係（スプレッドシート）</h2>
-      <label class="f">記録係のURL（空ならお試しデータ）</label><input id="au" value="${esc(cfg.apiUrl)}" placeholder="https://script.google.com/macros/s/…/exec">
-      <label class="f">合言葉</label><input id="ak" value="${esc(cfg.key)}" type="password">
+    <div class="card"><h2>本番につなぐ（スプレッドシート）</h2>
+      <p class="muted">${isDemo() ? 'いまはお試しデータです。合言葉を入れると本番の記録になります。' : 'いまは<b>本番</b>につながっています。合言葉を消すとお試しデータに戻ります。'}</p>
+      <label class="f">合言葉</label><input id="ak" value="${esc(cfg.key)}" type="password" autocomplete="off">
+      <details style="margin-top:8px"><summary class="muted">記録係のURL（ふつうは空のまま）</summary>
+      <input id="au" value="${esc(cfg.apiUrl)}" placeholder="${esc(DEFAULT_API || 'https://script.google.com/macros/s/…/exec')}" style="margin-top:6px"></details>
       <button class="btn p w100" id="as" style="margin-top:10px">保存してつなぐ</button></div>
     ${failed.length ? `<div class="card"><h2>送れなかった記録（${failed.length}件）</h2>${failed.map(f => `<div class="muted">${esc(f.action)}：${esc(f.error)}</div>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn grow" id="fr">もう一度送る</button><button class="btn grow" id="fc">消す</button></div></div>` : ''}
@@ -838,19 +870,144 @@ Views.settings = () => {
       <a class="btn w100" href="labels.html" target="_blank">麺・お店のバーコード表を印刷する</a>
       ${isDemo() ? `<button class="btn w100" id="dr" style="margin-top:10px">お試しデータを最初に戻す</button>` : ''}
       <p class="muted">版：${VERSION}／端末：${deviceTag}／未送信：${queue.length}</p></div>`;
-  $('#st').onchange = () => { cfg.staff = $('#st').value; saveCfg(); toast('担当：' + (cfg.staff || '未設定')); };
+  $('#st').onchange = () => { cfg.staff = $('#st').value.trim(); saveCfg(); toast('担当：' + (cfg.staff || '未設定')); };
   $('#pw').onchange = () => { cfg.paper = Number($('#pw').value); saveCfg(); };
   $('#bc').onclick = async () => { try { const n = await BT.connect(); $('#bs').textContent = 'つながりました：' + n; } catch (e) { $('#bs').textContent = e.name === 'NotFoundError' ? '選ばずに閉じました' : 'つなげませんでした：' + e.message; } };
   $('#bt').onclick = () => printCanvas(drawSlip({ type: 'delivery', no: 'TEST', at: new Date().toISOString(), addressee: '試し印刷', lines: [{ name: '日本語の試し 麺・タレ', unit: '玉', rate: 8, qty: 1, price: 100 }], sums: calcSums([{ rate: 8, qty: 1, price: 100 }]), payNote: '試し', staff: cfg.staff || '—', issuer: M?.settings || {} }, Number(cfg.paper) || 384));
   $('#as').onclick = async () => {
-    cfg.apiUrl = $('#au').value.trim(); cfg.key = $('#ak').value.trim(); saveCfg();
-    if (queue.length && !confirm('未送信の記録があります。つなぎ先を変えても、その記録は新しいつなぎ先へ送られます。よいですか？')) return;
+    if (queue.length) return toast('未送信の記録があります。電波のあるところで送り終えてから切り替えてください', 4000);
+    const before = { ...cfg }, wasDemo = isDemo();
+    cfg.apiUrl = $('#au').value.trim(); cfg.key = $('#ak').value.trim();
     toast('つないでいます…');
-    if (await refreshMaster(false)) { toast(isDemo() ? 'お試しデータに切り替えました' : 'つながりました'); go('settings', {}, false); }
+    if (await refreshMaster(true)) {
+      saveCfg();
+      if (wasDemo !== isDemo()) LS.set('history', []);   // お試しと本番の控えは混ぜない
+      toast(isDemo() ? 'お試しデータに切り替えました' : '本番につながりました'); go('settings', {}, false);
+    } else {
+      let why = '電波か合言葉を確認してください';
+      try { await api('master', {}); } catch (e) { if (e instanceof AppError) why = e.message; }
+      Object.assign(cfg, before); toast('つながりませんでした：' + why, 4000);
+    }
   };
   if ($('#fr')) $('#fr').onclick = () => { const f = LS.get('failed', []); LS.set('failed', []); queue.push(...f.map(x => ({ action: x.action, data: x.data }))); LS.set('queue', queue); flush(); go('settings', {}, false); };
   if ($('#fc')) $('#fc').onclick = () => { if (confirm('送れなかった記録を消します。よいですか？')) { LS.set('failed', []); go('settings', {}, false); } };
   if ($('#dr')) $('#dr').onclick = async () => { if (!confirm('お試しデータを最初の状態に戻します')) return; Demo.reset(); LS.set('history', []); await refreshMaster(false); toast('戻しました'); go('settings', {}, false); };
+};
+
+/* ====== お店・商品の設定（だれでも変えられる・変えた人は記録に残る） ====== */
+function offerRegister(code) {
+  const ps = M.products.find(p => p.code === code), ss = M.stores.find(s => s.code === code);
+  const known = ps || ss;
+  openModal(`<h3>登録されていないバーコード</h3><p class="muted">${esc(code)}</p>
+    ${known ? `<p>「${esc(known.name)}」は「使わない」になっています。</p>` : '<p>新しい商品なら、ここで登録できます。</p>'}
+    <div class="row"><button class="btn grow" id="rc">閉じる</button><button class="btn p grow" id="ro">${known ? '設定を開く' : '商品として登録'}</button></div>`, close => {
+    $('#rc').onclick = close;
+    $('#ro').onclick = () => { close(); if (ss) go('editStore', { code }); else go('editProduct', ps ? { code } : { preset: code }); };
+  });
+}
+const segHTML = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(o => `<button type="button" data-v="${esc(o)}" class="${o === cur ? 'on' : ''}">${esc(o)}</button>`).join('')}</div>`;
+function bindSeg(id, onPick) { $$('#' + id + ' button').forEach(b => b.onclick = () => { $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); onPick(b.dataset.v); }); }
+
+Views.admin = ({ tab = 'store' } = {}) => {
+  setTitle('お店・商品の設定');
+  const n = activeProducts().length;
+  $('#view').innerHTML = `
+    <div class="seg" id="tabs" style="margin-bottom:12px"><button data-t="store" class="${tab === 'store' ? 'on' : ''}">お店（${M.stores.length}）</button><button data-t="product" class="${tab === 'product' ? 'on' : ''}">商品（${M.products.length}）</button></div>
+    <button class="btn p w100" id="add" style="margin-bottom:12px">＋ ${tab === 'store' ? 'お店' : '商品'}を追加</button>
+    <div class="card list" style="padding:0">${tab === 'store'
+      ? M.stores.map(s => { const k = activeProducts().filter(p => priceOf(s.code, p.code) != null).length;
+          return `<button data-c="${esc(s.code)}"><span class="grow"><b>${esc(s.name)}</b>${on(s) ? '' : ' <span class="tag">使わない</span>'}<br><span class="muted">${esc(s.addressee || '')}</span></span>
+          <span class="tag">${esc(s.pay)}</span><span class="tag ${k < n ? 'n' : ''}">卸値 ${k}/${n}</span></button>`; }).join('')
+      : M.products.map(p => `<button data-c="${esc(p.code)}"><span class="grow"><b>${esc(p.name)}</b>${on(p) ? '' : ' <span class="tag">使わない</span>'}<br><span class="muted">${esc(p.code)}</span></span>
+          <span class="tag ${p.kind === '麺' ? 'm' : 't'}">${esc(p.kind)}</span><span class="tag">${esc(p.rate)}%</span></button>`).join('')}</div>
+    <p class="muted">ここで変えた内容は、使っている全員のスマホに入ります。変えた人と日時はスプレッドシートの「変更履歴」に残ります。</p>`;
+  $$('#tabs button').forEach(b => b.onclick = () => { stack[stack.length - 1].params = { tab: b.dataset.t }; go('admin', { tab: b.dataset.t }, false); });
+  $('#add').onclick = () => go(tab === 'store' ? 'editStore' : 'editProduct', {});
+  $$('.list [data-c]').forEach(b => b.onclick = () => go(tab === 'store' ? 'editStore' : 'editProduct', { code: b.dataset.c }));
+};
+
+Views.editStore = ({ code }) => {
+  const isNew = !code;
+  const s = isNew ? { code: newInstoreCode('29'), name: '', addressee: '', pay: '都度', active: true } : { ...M.stores.find(x => x.code === code) };
+  setTitle(isNew ? 'お店を追加' : 'お店の設定');
+  let pay = s.pay, active = on(s);
+  const prods = M.products.filter(p => on(p) || priceOf(s.code, p.code) != null);
+  $('#view').innerHTML = `
+    <div class="card">
+      <label class="f">店名（画面に出る名前）</label><input id="nm" value="${esc(s.name)}" placeholder="例：麺や○○ 本店">
+      <label class="f">領収書の宛名（空なら店名）</label><input id="ad" value="${esc(s.addressee === s.name ? '' : s.addressee)}" placeholder="例：株式会社○○">
+      <label class="f">支払い</label>${segHTML('py', ['都度', '月締め'], pay)}
+      ${isNew ? '' : `<label class="f">このお店を</label>${segHTML('ac', ['使う', '使わない'], active ? '使う' : '使わない')}`}
+      <p class="muted">お店のコード：${esc(s.code)}（バーコード表に出ます）</p></div>
+    <div class="card"><h2>卸値（税抜・1玉／1本あたり）</h2><p class="muted">空欄は「卸値が未登録」になり、納品のときにその場で値段を聞かれます。</p>
+      <table>${prods.map(p => { const v = priceOf(s.code, p.code); return `<tr><td>${esc(p.name)}<br><span class="muted">${esc(p.kind)}・1${esc(p.unit)}</span></td>
+        <td class="r" style="width:42%"><input data-pc="${esc(p.code)}" type="number" inputmode="numeric" min="0" value="${v == null ? '' : v}" placeholder="未登録" style="text-align:right"></td></tr>`; }).join('')}</table></div>`;
+  bindSeg('py', v => { pay = v; });
+  if (!isNew) bindSeg('ac', v => { active = v === '使う'; });
+  foot(`<button class="btn grow" id="cx">やめる</button><button class="btn p grow" id="sv">保存する</button>`);
+  $('#cx').onclick = back;
+  $('#sv').onclick = () => {
+    const name = $('#nm').value.trim();
+    if (!name) return toast('店名を入れてください');
+    if (M.stores.some(x => x.code !== s.code && x.name === name)) return toast('同じ名前のお店がもうあります');
+    const prices = {};
+    for (const i of $$('[data-pc]')) {
+      const raw = i.value.trim(), old = priceOf(s.code, i.dataset.pc);
+      const val = raw === '' ? null : Number(raw);
+      if (val != null && !(val >= 0)) return toast('卸値は0以上の数字で入れてください');
+      if (val !== old) prices[i.dataset.pc] = val;
+    }
+    const store = { code: s.code, name, addressee: $('#ad').value.trim() || name, pay, active };
+    submit('saveStore', { at: new Date().toISOString(), staff: cfg.staff, store, prices });
+    toast(isNew ? `「${name}」を追加しました` : '保存しました');
+    back();
+  };
+};
+
+Views.editProduct = ({ code, preset }) => {
+  const isNew = !code;
+  const p = isNew ? { code: preset || '', name: '', kind: 'タレ', unit: '本', rate: 8, active: true } : { ...M.products.find(x => x.code === code) };
+  setTitle(isNew ? '商品を追加' : '商品の設定');
+  let kind = p.kind, rate = String(p.rate || 8), active = on(p), unitTouched = !isNew;
+  $('#view').innerHTML = `
+    <div class="card">
+      <label class="f">バーコードの番号</label>
+      ${isNew ? `<div class="row"><input class="grow" id="cd" inputmode="numeric" value="${esc(p.code)}" placeholder="タレはJAN（瓶の番号）">
+        <button class="btn" id="scan">カメラ</button></div>
+        <div id="camBox" style="display:none;margin-top:10px">${camHTML('瓶のバーコードを映してください')}</div>
+        <button class="btn w100" id="gen" style="margin-top:8px">自社のバーコードを作る（麺など、バーコードがない物）</button>`
+      : `<p><b>${esc(p.code)}</b></p>`}
+      <label class="f">商品名（領収書に出ます）</label><input id="nm" value="${esc(p.name)}" placeholder="例：醤油ダレ 1L">
+      <label class="f">種類</label>${segHTML('kd', ['麺', 'タレ'], kind)}
+      <p class="muted">麺＝ピッのあとに数を打つ／タレ＝1回ピッで1つ</p>
+      <label class="f">単位</label><input id="un" value="${esc(p.unit)}" placeholder="玉・本・袋など">
+      <label class="f">消費税</label>${segHTML('rt', ['8', '10'], rate)}
+      <p class="muted">食品は8%（軽減税率）。容器代など食品でない物は10%。</p>
+      ${isNew ? '' : `<label class="f">この商品を</label>${segHTML('ac', ['使う', '使わない'], active ? '使う' : '使わない')}`}
+    </div>`;
+  bindSeg('kd', v => { kind = v; if (!unitTouched) $('#un').value = v === '麺' ? '玉' : '本'; });
+  bindSeg('rt', v => { rate = v; });
+  if (!isNew) bindSeg('ac', v => { active = v === '使う'; });
+  $('#un').oninput = () => { unitTouched = true; };
+  if (isNew) {
+    $('#scan').onclick = () => {
+      $('#camBox').style.display = 'block';
+      Scanner.start($('#cam'), c => { beep(true); $('#cd').value = c; Scanner.stop(); $('#camBox').style.display = 'none'; });
+    };
+    $('#gen').onclick = () => { $('#cd').value = newInstoreCode('20'); toast('番号を作りました。保存すると、バーコード表に出ます'); };
+  }
+  foot(`<button class="btn grow" id="cx">やめる</button><button class="btn p grow" id="sv">保存する</button>`);
+  $('#cx').onclick = back;
+  $('#sv').onclick = () => {
+    const c = isNew ? $('#cd').value.trim() : p.code, name = $('#nm').value.trim(), unit = $('#un').value.trim();
+    if (!c) return toast('バーコードの番号を入れてください');
+    if (isNew && [...M.products, ...M.stores].some(x => x.code === c)) return toast('その番号はもう使われています');
+    if (!name) return toast('商品名を入れてください');
+    if (!unit) return toast('単位を入れてください');
+    submit('saveProduct', { at: new Date().toISOString(), staff: cfg.staff, product: { code: c, name, kind, unit, rate: Number(rate), active } });
+    toast(isNew ? `「${name}」を追加しました。お店ごとの卸値も入れてください` : '保存しました', 3500);
+    back();
+  };
 };
 
 /* ====== はじまり ====== */

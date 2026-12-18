@@ -73,6 +73,7 @@ function draw() {
     stores: [{ code: '2900000000018', name: 'お試し店A', pay: '都度' }, { code: '2900000000025', name: 'お試し店B', pay: '月締め' }, { code: '2900000000032', name: 'お試し店C', pay: '月締め' }]
   };
   const withTare = document.getElementById('withTare').checked;
+  M = { ...M, products: M.products.filter(x => x.active !== false), stores: M.stores.filter(x => x.active !== false) };
   const men = M.products.filter(p => p.kind === '麺');
   const tare = M.products.filter(p => p.kind !== '麺' && /^2\d{12}$/.test(p.code));
   document.getElementById('page').innerHTML = `
