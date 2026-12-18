@@ -23,7 +23,7 @@ h2{font-size:16px;margin:4mm 0 3mm;border-bottom:2px solid #7a2e1f;padding-botto
 </head>
 <body>
 <div class="bar"><h1>バーコード表</h1>
-  <label><input type="checkbox" id="withTare"> タレも出す（自社コードのものだけ）</label>
+  <label><input type="checkbox" id="withTare" checked> タレも出す（自社コードのものだけ）</label>
   <button onclick="print()">印刷する</button></div>
 <div class="page" id="page"></div>
 <script>
@@ -65,7 +65,13 @@ function card(name, sub, code) {
 }
 function draw() {
   let M = null; try { M = JSON.parse(localStorage.getItem('mm_master')); } catch (e) {}
-  if (!M) { document.getElementById('page').innerHTML = '<p>先に納品の画面を一度開いてください（台帳を読み込みます）。</p>'; return; }
+  if (!M) M = {   // まだ本体を開いていない時は、お試しデータの表を出す
+    products: [
+      { code: '2000000000015', name: '中華麺（細）', kind: '麺', unit: '玉' }, { code: '2000000000022', name: '中華麺（太）', kind: '麺', unit: '玉' },
+      { code: '2000000000039', name: 'つけ麺用', kind: '麺', unit: '玉' }, { code: '2100000000012', name: '醤油ダレ 1L', kind: 'タレ', unit: '本' },
+      { code: '2100000000029', name: '味噌ダレ 1L', kind: 'タレ', unit: '本' }, { code: '2100000000036', name: '塩ダレ 1L', kind: 'タレ', unit: '本' }],
+    stores: [{ code: '2900000000018', name: 'お試し店A', pay: '都度' }, { code: '2900000000025', name: 'お試し店B', pay: '月締め' }, { code: '2900000000032', name: 'お試し店C', pay: '月締め' }]
+  };
   const withTare = document.getElementById('withTare').checked;
   const men = M.products.filter(p => p.kind === '麺');
   const tare = M.products.filter(p => p.kind !== '麺' && /^2\d{12}$/.test(p.code));
