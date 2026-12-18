@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>円山製麺 バーコード表</title>
+<style>
+body{margin:0;font-family:"Noto Sans JP","Yu Gothic",sans-serif;color:#222;background:#f6f1ea}
+.bar{padding:12px 16px;background:#7a2e1f;color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:18px;margin:0;flex:1}
+.bar button,.bar label{font:inherit;font-size:14px}
+.bar button{padding:8px 14px;border-radius:8px;border:0;background:#fff;color:#7a2e1f;font-weight:700}
+.page{max-width:210mm;margin:12px auto;background:#fff;padding:10mm}
+h2{font-size:16px;margin:4mm 0 3mm;border-bottom:2px solid #7a2e1f;padding-bottom:1mm}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+.lab{border:1px dashed #bbb;border-radius:3mm;padding:3mm;text-align:center;break-inside:avoid}
+.lab b{display:block;font-size:15px;margin-bottom:1mm}
+.lab small{display:block;color:#666;font-size:11px}
+.lab svg{width:100%;height:auto;display:block}
+.note{font-size:12px;color:#666}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;padding:6mm;max-width:none}}
+</style>
+</head>
+<body>
+<div class="bar"><h1>バーコード表</h1>
+  <label><input type="checkbox" id="withTare"> タレも出す（自社コードのものだけ）</label>
+  <button onclick="print()">印刷する</button></div>
+<div class="page" id="page"></div>
+<script>
+'use strict';
+// EAN-13（お店の中だけで使う 20〜29 で始まる番号）を線にする
+const L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+const R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+const PAR = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function checkDigit(d12) { let s = 0; for (let i = 0; i < 12; i++) s += Number(d12[i]) * (i % 2 ? 3 : 1); return String((10 - s % 10) % 10); }
+function ean13Bits(code) {
+  const d = String(code);
+  if (!/^\d{13}$/.test(d) || checkDigit(d.slice(0, 12)) !== d[12]) return null;
+  let bits = '101';
+  const par = PAR[Number(d[0])];
+  for (let i = 1; i <= 6; i++) bits += (par[i - 1] === 'L' ? L : G)[Number(d[i])];
+  bits += '01010';
+  for (let i = 7; i <= 12; i++) bits += R[Number(d[i])];
+  return bits + '101';
+}
+function ean13Svg(code) {
+  const bits = ean13Bits(code); if (!bits) return null;
+  const q = 11, mod = 2, w = (bits.length + q * 2) * mod, h = 70;
+  let rects = '';
+  for (let i = 0; i < bits.length; i++) if (bits[i] === '1') {
+    const guard = i < 3 || (i >= 45 && i < 50) || i >= 92;
+    rects += `<rect x="${(q + i) * mod}" y="4" width="${mod}" height="${guard ? h : h - 10}"/>`;
+  }
+  const d = String(code);
+  const txt = `<text x="${(q - 7) * mod}" y="${h + 14}" font-size="16">${d[0]}</text>
+    <text x="${(q + 3 + 21) * mod}" y="${h + 14}" font-size="16" text-anchor="middle">${d.slice(1, 7)}</text>
+    <text x="${(q + 50 + 21) * mod}" y="${h + 14}" font-size="16" text-anchor="middle">${d.slice(7)}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + 20}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${rects}</g><g font-family="monospace" fill="#000">${txt}</g></svg>`;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function card(name, sub, code) {
+  const svg = ean13Svg(code);
+  return `<div class="lab"><b>${esc(name)}</b>${svg || `<p class="note">この番号は線にできません：${esc(code)}<br>（20〜29で始まる13桁の番号にしてください）</p>`}<small>${esc(sub)}</small></div>`;
+}
+function draw() {
+  let M = null; try { M = JSON.parse(localStorage.getItem('mm_master')); } catch (e) {}
+  if (!M) { document.getElementById('page').innerHTML = '<p>先に納品の画面を一度開いてください（台帳を読み込みます）。</p>'; return; }
+  const withTare = document.getElementById('withTare').checked;
+  const men = M.products.filter(p => p.kind === '麺');
+  const tare = M.products.filter(p => p.kind !== '麺' && /^2\d{12}$/.test(p.code));
+  document.getElementById('page').innerHTML = `
+    <h2>麺（ピッ → 玉数を打つ）</h2><div class="grid">${men.map(p => card(p.name, '1' + p.unit + 'あたり・数はスマホで入力', p.code)).join('')}</div>
+    ${withTare && tare.length ? `<h2>タレ（自社コード）</h2><div class="grid">${tare.map(p => card(p.name, '1回ピッで1' + p.unit, p.code)).join('')}</div>` : ''}
+    <h2>お店（納品の最初にピッ）</h2><div class="grid">${M.stores.map(s => card(s.name, s.pay, s.code)).join('')}</div>
+    <p class="note">印刷したら切って、麺は作業場に、お店のは各店の納品口や伝票ばさみに貼っておくと速いです。</p>`;
+}
+document.getElementById('withTare').onchange = draw;
+draw();
+</script>
+</body>
+</html>

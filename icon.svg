@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#7a2e1f"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#f6f1ea" stroke-width="28"/>
+  <text x="256" y="318" text-anchor="middle" font-family="'Noto Sans JP','Yu Gothic',sans-serif" font-size="200" font-weight="700" fill="#f6f1ea">円</text>
+</svg>
