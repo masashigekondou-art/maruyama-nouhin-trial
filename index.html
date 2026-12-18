@@ -138,7 +138,7 @@ function nextNo(prefix) {
 
 /* ====== 設定 ====== */
 // 記録係（スプレッドシート）の住所。これ自体は秘密ではない（合言葉がないと読み書きできない）
-const DEFAULT_API = '';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxAAMDVEkxakOGdd3Nv0zrs8dJm87vDkCH-O2wu4Esq5vf0gZaffTi5LyMHwBK2qDqh/exec';
 let cfg = Object.assign({ apiUrl: '', key: '', staff: '', paper: 384 }, LS.get('cfg', {}));
 const saveCfg = () => LS.set('cfg', cfg);
 const apiUrl = () => cfg.apiUrl || DEFAULT_API;
