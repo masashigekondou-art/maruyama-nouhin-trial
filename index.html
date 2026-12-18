@@ -74,6 +74,13 @@ td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-s
 td.r,th.r{text-align:right}
 .neg{color:var(--ng);font-weight:700}
 .chk{width:24px;height:24px;min-height:0;flex:0 0 auto}
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea img{width:80mm;height:auto;display:block;margin:0 auto}
+  @page{margin:10mm}
+}
 </style>
 </head>
 <body>
@@ -701,10 +708,16 @@ Views.slip = ({ slip }) => {
   const c = drawSlip(slip, Number(cfg.paper) || 384);
   $('#view').innerHTML = `<div class="preview" id="pv"></div>
     <button class="btn p w100" id="pr" style="min-height:58px;font-size:19px">印刷する</button>
+    <button class="btn w100" id="sp" style="margin-top:10px">スマホの印刷機能で出す（会社の複合機など）</button>
     <div class="row" style="margin-top:10px"><button class="btn grow" id="sh">画像で共有</button><button class="btn grow" id="hm">ホームへ</button></div>
-    <p class="muted">控えが要るときは、もう一度「印刷する」を押してください。</p>`;
+    <p class="muted">「印刷する」はBluetoothのレシートプリンター用です。控えが要るときは、もう一度押してください。</p>`;
   $('#pv').appendChild(c);
   $('#pr').onclick = () => printCanvas(c);
+  $('#sp').onclick = () => {
+    let a = $('#printArea'); if (!a) { a = document.createElement('div'); a.id = 'printArea'; document.body.appendChild(a); }
+    a.innerHTML = `<img src="${c.toDataURL('image/png')}" alt="">`;
+    setTimeout(() => window.print(), 100);
+  };
   $('#sh').onclick = () => shareCanvas(c, `${slip.type === 'receipt' ? '領収書' : '納品書'}_${slip.no}`);
   $('#hm').onclick = home;
 };
