@@ -33,7 +33,7 @@ button{font:inherit;cursor:pointer}
 .card h2{font-size:16px;margin:0 0 8px}
 .muted{color:var(--sub);font-size:13px}
 .row{display:flex;align-items:center;gap:8px}
-.row>.grow{flex:1;min-width:0}
+.row>.grow,.foot .in>.grow{flex:1;min-width:0}
 .list>button,.item{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink)}
 .list>button:last-child,.item:last-child{border-bottom:0}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#efe6da;color:#5b4a3d;white-space:nowrap}
@@ -59,6 +59,7 @@ label.f{display:block;margin:10px 0 4px;font-size:13px;color:var(--sub)}
 .total{font-size:22px;font-weight:800}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{flex:1;min-height:46px;border:0;background:#fff;font-weight:700;color:var(--ink)}
+.seg button{padding:4px 2px}#ks button{font-size:14px}
 .seg button.on{background:var(--brand);color:#fff}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2a211c;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
 #toast.on{opacity:.95}
@@ -80,9 +81,13 @@ td.r,th.r{text-align:right}
 .banner.red{background:#fde2df;border-color:#f3b1aa}
 #printArea{display:none}
 @media print{
+  html,body{background:#fff}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block}
   #printArea img{width:80mm;height:auto;display:block;margin:0 auto}
+  .a4{font-size:11pt;color:#000}.a4 h1{text-align:center;font-size:22pt;margin:0 0 8mm}.a4 p{margin:0 0 2.5mm}.a4 .c{text-align:center}
+  .a4 .hd{display:flex;justify-content:space-between;gap:10mm;margin-bottom:6mm}.a4 .to{font-size:15pt;font-weight:700;border-bottom:1px solid #000;padding-bottom:1mm}.a4 .sum b{font-size:18pt}.a4 .me{text-align:left;min-width:62mm}
+  .a4 td,.a4 th{border:1px solid #888;padding:1.8mm 2.5mm;font-size:10.5pt}.a4 tr{break-inside:avoid}.a4 .tx{width:130mm;margin:5mm 0 5mm auto}.a4 .bank{border:1px solid #000;padding:3mm}
   @page{margin:10mm}
 }
 </style>
@@ -96,7 +101,7 @@ td.r,th.r{text-align:right}
 
 <script>
 'use strict';
-const VERSION = '1.0（2026-12-24）';
+const VERSION = '1.1（2026-12-24）';
 
 /* ====== 小道具 ====== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -147,7 +152,7 @@ function nextNo(prefix) {
 /* ====== 設定 ====== */
 // 記録係（スプレッドシート）の住所。これ自体は秘密ではない（合言葉がないと読み書きできない）
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxAAMDVEkxakOGdd3Nv0zrs8dJm87vDkCH-O2wu4Esq5vf0gZaffTi5LyMHwBK2qDqh/exec';
-let cfg = Object.assign({ apiUrl: '', key: '', staff: '', paper: 384 }, LS.get('cfg', {}));
+let cfg = Object.assign({ apiUrl: '', key: '', staff: '', paper: 384, printer: 'bt' }, LS.get('cfg', {}));
 const saveCfg = () => LS.set('cfg', cfg);
 const apiUrl = () => cfg.apiUrl || DEFAULT_API;
 const isDemo = () => !apiUrl() || !cfg.key;
@@ -156,8 +161,8 @@ const isDemo = () => !apiUrl() || !cfg.key;
 function demoSeed() {
   const now = new Date().toISOString();
   return {
-    settings: { issuer: '円山製麺', address: '（住所は設定シートで入れます）', tel: '000-000-0000', regno: 'T0000000000000', tadashi: '麺・タレ代として' },
-    staff: ['近藤', '村越', 'スタッフA', 'スタッフB'],
+    settings: { issuer: '円山製麺', address: '（住所は設定シートで入れます）', tel: '000-000-0000', regno: 'T0000000000000', tadashi: '麺・タレ代として', bank: '' },
+    staff: ['田中', '佐藤', '鈴木', '高橋'],
     products: [
       { code: '2000000000015', name: '中華麺（細）', kind: '麺', unit: '玉', rate: 8 },
       { code: '2000000000022', name: '中華麺（太）', kind: '麺', unit: '玉', rate: 8 },
@@ -176,7 +181,7 @@ function demoSeed() {
       '2900000000025': { '2000000000015': 55, '2000000000022': 60, '2000000000039': 70, '2100000000012': 1700, '2100000000029': 1900, '2100000000036': 1600 },
       '2900000000032': { '2000000000015': 58, '2000000000022': 62, '2000000000039': 72, '2100000000012': 1750 }
     },
-    deliveries: [], payments: [],
+    deliveries: [], payments: [], bills: [], cash: [],
     stockins: [
       { id: 'seed1', at: now, staff: 'お試し', code: '2000000000015', qty: 300, kind: '製造' },
       { id: 'seed2', at: now, staff: 'お試し', code: '2000000000022', qty: 200, kind: '製造' },
@@ -196,7 +201,10 @@ function buildMaster(db) {
   for (const s of db.stockins) if (s.counted === undefined && after(s.code, s.at)) stock[s.code] = (stock[s.code] || 0) + Number(s.qty);
   for (const d of db.deliveries) if (!dead.has(d.id)) for (const l of d.lines) if (after(l.code, d.at)) stock[l.code] = (stock[l.code] || 0) - Number(l.qty);
   const unpaid = db.deliveries.filter(d => !d.paymentId && !d.void).map(d => ({ id: d.id, no: d.no, at: d.at, store: d.store, lines: d.lines }));
-  return { settings: db.settings, staff: db.staff, products: db.products, stores: db.stores, prices: db.prices, stock, unpaid, updatedAt: new Date().toISOString() };
+  const last = {}, billed = {}, open = new Set(unpaid.map(u => u.id));
+  for (const d of db.deliveries) if (!d.void && !(last[d.store]?.at > d.at)) last[d.store] = { at: d.at, lines: d.lines.map(l => ({ code: l.code, qty: l.qty })) };
+  for (const b of db.bills || []) for (const id of b.deliveryIds) if (open.has(id)) billed[id] = b.no;
+  return { last, billed, settings: db.settings, staff: db.staff, products: db.products, stores: db.stores, prices: db.prices, stock, unpaid, updatedAt: new Date().toISOString() };
 }
 const Demo = {
   db() { return LS.get('demo_db', null) || Demo.reset(); },
@@ -204,6 +212,12 @@ const Demo = {
   handle(action, data) {
     const db = Demo.db();
     if (action === 'master') return buildMaster(db);
+    if (action === 'report') {
+      const inn = t => t && t >= data.from && t < data.to, nm = c => db.stores.find(s => s.code === c)?.name || '';
+      return { delivs: db.deliveries.filter(d => !d.void && inn(d.at)).map(d => ({ at: d.at, staff: d.staff, store: d.store, name: nm(d.store), total: calcSums(d.lines).total, paid: !!d.paymentId })),
+        pays: db.payments.filter(p => inn(p.at) || inn(p.void)).map(p => ({ at: p.at, staff: p.staff, store: p.store, name: nm(p.store), amount: p.amount, method: p.method, no: p.receiptNo, voided: p.void || '' })),
+        cash: (db.cash || []).filter(c => inn(c.at)) };
+    }
     if (action === 'deliver') {
       if (!db.deliveries.some(x => x.id === data.id)) {
         db.deliveries.push({ ...data, paymentId: data.paidNow ? data.payment.id : '' });
@@ -216,6 +230,8 @@ const Demo = {
       }
     } else if (action === 'stockin') {
       if (!db.stockins.some(s => s.id === data.id)) db.stockins.push(data);
+    } else if (action === 'bill' || action === 'cash') {
+      const k = action === 'bill' ? 'bills' : 'cash'; db[k] = db[k] || []; if (!db[k].some(x => x.id === data.id)) db[k].push(data);
     } else if (action === 'void') {
       const pid = data.paymentId;
       if (data.kind === 'delivery') {
@@ -242,7 +258,7 @@ async function api(action, data) {
     const res = await fetch(apiUrl(), { method: 'POST', body: JSON.stringify({ key: cfg.key, action, data }), signal: ctl.signal });
     let j; try { j = JSON.parse(await res.text()); } catch (e) { throw new Error('記録係の返事が読めません'); }   // Google側の一時的な不調など → 電波なしと同じ扱い
     if (!j.ok) throw new AppError(j.error || '記録係でエラー', j.kind || (/合言葉/.test(j.error || '') ? 'key' : 'bad'));
-    return action === 'master' ? j.data : j;
+    return action === 'master' || action === 'report' ? j.data : j;
   } finally { clearTimeout(t); }
 }
 let M = LS.get('master', null);
@@ -280,11 +296,14 @@ function applyLocal(action, data) {
   if (action.startsWith('save')) { applyMasterEdit(M, action, data); LS.set('master', M); return; }
   if (action === 'deliver') {
     for (const l of data.lines) M.stock[l.code] = (M.stock[l.code] || 0) - l.qty;
+    M.last = M.last || {}; M.last[data.store] = { at: data.at, lines: data.lines.map(l => ({ code: l.code, qty: l.qty })) };
     if (!data.paidNow) M.unpaid.push({ id: data.id, no: data.no, at: data.at, store: data.store, lines: data.lines });
   } else if (action === 'payment') {
     M.unpaid = M.unpaid.filter(u => !data.deliveryIds.includes(u.id));
   } else if (action === 'stockin') {
     M.stock[data.code] = data.counted !== undefined ? data.counted : (M.stock[data.code] || 0) + Number(data.qty);
+  } else if (action === 'bill') {
+    M.billed = M.billed || {}; for (const id of data.deliveryIds) M.billed[id] = data.no;
   } else if (action === 'void') {
     if (data.kind === 'delivery') { for (const l of data.lines) M.stock[l.code] = (M.stock[l.code] || 0) + l.qty; M.unpaid = M.unpaid.filter(u => u.id !== data.deliveryId); }
     else M.unpaid.push(...(data.restore || []).filter(r => !M.unpaid.some(u => u.id === r.id)));
@@ -321,10 +340,10 @@ async function flush() {
 }
 async function refreshMaster(quiet) {
   if (Q.all().length) return false;
-  const r0 = rev; lastFetch = performance.now();
+  const r0 = rev, k0 = cfg.key + '|' + apiUrl(); lastFetch = performance.now();
   try {
     const m = await api('master', {});
-    if (r0 !== rev || Q.all().length) return false;   // 取りに行っている間に新しい記録が入った → 古い数で上書きしない
+    if (r0 !== rev || Q.all().length || k0 !== cfg.key + '|' + apiUrl()) return false;   // 取りに行っている間に新しい記録が入った → 古い数で上書きしない
     M = m; keyNG = false; LS.set('master', M); updateBadge(); return true;
   } catch (e) {
     if (e instanceof AppError && e.kind === 'key') { keyNG = true; updateBadge(); }
@@ -378,6 +397,8 @@ function mergeLines(lines) {
   return [...map.values()];
 }
 
+const server3 = () => isDemo() || M?.ver >= 3;      // 請求書・現金合わせ・集計ができる記録係か
+const lowProducts = () => activeProducts().filter(p => p.low > 0 && (M.stock[p.code] ?? 0) <= p.low);
 const newServer = () => isDemo() || M?.ver >= 2;   // 記録係が新しい版か（古い間は「取り消し」などを出さない）
 const unpaidOf = sc => M.unpaid.filter(u => u.store === sc);
 const unpaidSum = sc => calcSums(mergeLines(unpaidOf(sc).flatMap(u => u.lines))).total;   // 集金の画面・領収書と同じ計算
@@ -531,10 +552,10 @@ function drawSlip(r, W) {
     };
     const HR = dash => { y += 9; if (draw) { ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.setLineDash(dash ? [6, 5] : []); ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke(); ctx.setLineDash([]); } y += 9; };
     const GAP = h => { y += h; };
-    const isR = r.type === 'receipt';
+    const isR = r.type === 'receipt', isB = r.type === 'invoice';
 
     if (r.demo) T('【お試し・無効】', { sz: 26, b: true, al: 'center' });
-    T(isR ? '領 収 書' : '納 品 書', { sz: wide ? 52 : 42, b: true, al: 'center' });
+    T(isR ? '領 収 書' : isB ? '請 求 書' : '納 品 書', { sz: wide ? 52 : 42, b: true, al: 'center' });
     if (r.reprint) T('（再発行）', { sz: 20, al: 'center' });
     GAP(6);
     LR('No. ' + r.no, fmtDate(r.at), { sz: 18 });
@@ -546,6 +567,7 @@ function drawSlip(r, W) {
     T('（税込）', { sz: 18, al: 'center' });
     GAP(4);
     if (isR) { T('但し　' + (r.tadashi || '麺・タレ代として'), { sz: 20 }); T('上記正に領収いたしました', { sz: 20 }); }
+    if (isB) T('下記のとおりご請求申し上げます', { sz: 20 });
     if (r.period) T('対象：' + r.period, { sz: 20 });
     HR(true);
     for (const l of r.lines) {
@@ -553,14 +575,15 @@ function drawSlip(r, W) {
       LR('', `${l.qty}${l.unit} × ${yenU(l.price)}　${yen(lineAmt(l))}`, { sz: 20 });
     }
     HR(true);
-    for (const rate of Object.keys(r.sums.byRate).sort()) {
+    for (const rate of Object.keys(r.sums.byRate).sort((a, b) => a - b)) {
       const b = r.sums.byRate[rate];
       LR(`${rate}%対象（税抜）`, yen(b.ex), { sz: 20 });
       LR(`　消費税（${rate}%）`, yen(b.tax), { sz: 20 });
     }
     LR('合計（税込）', yen(r.sums.total), { sz: 26, b: true });
     if (r.lines.some(l => Number(l.rate) === 8)) T('※は軽減税率（8%）対象', { sz: 18 });
-    T('お支払い：' + (isR ? r.method : (r.payNote || '後日集金')), { sz: 20 });
+    if (isB) { if (r.due) T('お支払期限：' + r.due, { sz: 22, b: true }); if (r.issuer?.bank) T('お振込先：' + r.issuer.bank, { sz: 20 }); }
+    else T('お支払い：' + (isR ? r.method : (r.payNote || '後日集金')), { sz: 20 });
     HR(false);
     const s = r.issuer || {};
     T(s.issuer || '', { sz: 24, b: true });
@@ -588,6 +611,17 @@ function drawSlip(r, W) {
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   run(ctx, true);
   return c;
+}
+
+// 会社の複合機で出すときの、A4の請求書
+function invoiceA4(r) {
+  const s = r.issuer || {}, rows = r.groups.flatMap(g => g.lines.map((l, i) => `<tr><td>${i ? '' : fmtMD(g.at)}</td><td>${esc(l.name)}${Number(l.rate) === 8 ? ' ※' : ''}</td><td class="r">${l.qty}${esc(l.unit)}</td><td class="r">${yenU(l.price)}</td><td class="r">${yen(lineAmt(l))}</td></tr>`));
+  return `<div class="a4">${r.demo ? '<p class="c"><b>【お試し・無効】</b></p>' : ''}<h1>請　求　書</h1>
+    <div class="hd"><div><p class="to">${esc(r.addressee)}　御中</p><p>下記のとおりご請求申し上げます。</p><p class="sum">ご請求金額（税込）　<b>${yen(r.sums.total)}</b></p>${r.due ? `<p>お支払期限：<b>${esc(r.due)}</b></p>` : ''}<p>対象：${esc(r.period)}</p></div>
+    <div class="me"><p>No. ${esc(r.no)}<br>発行日 ${fmtDate(r.at)}</p><p><b>${esc(s.issuer || '')}</b><br>${esc(s.address || '')}<br>${s.tel ? 'TEL ' + esc(s.tel) : ''}${s.regno ? '<br>登録番号 ' + esc(s.regno) : ''}<br>担当 ${esc(r.staff)}</p></div></div>
+    <table><thead><tr><th>納品日</th><th>品名</th><th class="r">数量</th><th class="r">単価（税抜）</th><th class="r">金額（税抜）</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <table class="tx">${Object.keys(r.sums.byRate).sort((a, b) => a - b).map(k => `<tr><td>${k}%対象（税抜）</td><td class="r">${yen(r.sums.byRate[k].ex)}</td><td>消費税（${k}%）</td><td class="r">${yen(r.sums.byRate[k].tax)}</td></tr>`).join('')}<tr><th colspan="3">合計（税込）</th><th class="r">${yen(r.sums.total)}</th></tr></table>
+    ${r.lines.some(l => Number(l.rate) === 8) ? '<p>※は軽減税率（8%）対象</p>' : ''}${s.bank ? `<p class="bank">お振込先：<b>${esc(s.bank)}</b></p>` : ''}</div>`;
 }
 
 /* ====== プリンター（Bluetooth・ESC/POS 画像印刷） ====== */
@@ -669,6 +703,11 @@ function canvasToEscPos(c) {
 }
 async function printCanvas(c) {
   if (printCanvas.busy) return false;   // 連打で2枚分が混ざらないように
+  if (cfg.printer === 'rawbt') {   // 予備の道：無料アプリ RawBT に渡して印刷する（昔ながらのBluetoothの機種用）
+    const b = canvasToEscPos(c); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192));
+    toast('RawBT に渡しました。何も起きないときは、RawBT が入っているか確かめてください', 5000);
+    printCanvas.open('rawbt:base64,' + btoa(t)); return true;
+  }
   printCanvas.busy = true;
   try {
     toast('プリンターにつないでいます…');
@@ -684,6 +723,7 @@ async function printCanvas(c) {
     return false;
   } finally { printCanvas.busy = false; }
 }
+printCanvas.open = u => { location.href = u; };
 async function shareCanvas(c, name) {
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const file = new File([blob], name + '.png', { type: 'image/png' });
@@ -713,16 +753,19 @@ Views.home = () => {
     ${failed.length ? `<div class="banner red">送れなかった記録が ${failed.length} 件あります。設定画面で確認してください。</div>` : ''}
     ${notices.length ? `<div class="banner red">${notices.map(n => `⚠ ${esc(n.text)}`).join('<br>')}<br><button class="btn" id="nk">確認した</button></div>` : ''}
     ${lack.length ? `<div class="banner">まだ入っていないもの：<b>${lack.join('・')}</b><br>「お店・商品の設定」で入れてください。</div>` : ''}
+    ${lowProducts().length ? `<div class="banner">残りが少ない：<b>${lowProducts().map(p => `${esc(p.name)} ${M.stock[p.code] ?? 0}${esc(p.unit)}`).join('・')}</b></div>` : ''}
     ${dc ? `<div class="banner">入力の途中：<b>${esc(anyStore(dc.store).name)}</b>（${dc.lines.length}品）<br><button class="btn p" id="ct">続きから</button> <button class="btn" id="cd">捨てる</button></div>` : ''}
     <div class="grid">
       <button class="big primary" data-go="deliver">納品する<small>お店を選んで、ピッ</small></button>
       <button class="big" data-go="collect">集金する<small>未回収 ${yen(unpaidTotal)}</small></button>
       <button class="big" data-go="stockin">入庫する<small>作った・仕入れた</small></button>
       <button class="big" data-go="stock">在庫を見る</button>
-      <button class="big" data-go="history">発行した控え<small>再印刷もここ</small></button>
-      <button class="big" style="grid-column:1/3;min-height:72px" data-go="admin">お店・商品の設定<small>卸値・支払い方法</small></button>
+      <button class="big" data-go="history">発行した控え<small>再印刷・取り消し</small></button>
+      <button class="big" data-go="report">集計・現金合わせ<small>1日の終わりに</small></button>
+      <button class="big" data-go="admin">お店・商品の設定<small>卸値・支払い方法</small></button>
     </div>
     <div class="row" style="margin-top:14px"><button class="btn grow" id="who">担当：${esc(cfg.staff || '未設定')}　<span class="muted">変える</span></button><button class="btn" id="toSettings">設定</button></div>
+    <a class="btn w100" href="manual.html" style="margin-top:10px;text-decoration:none">使い方を見る</a>
     <p class="muted">
     台帳の更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}　端末：${deviceTag}</p>`;
   $$('[data-go]').forEach(b => b.onclick = () => {
@@ -797,6 +840,7 @@ Views.cart = () => {
       ${prods.map(p => `<button class="${p.kind === '麺' ? 'm' : 't'}" data-p="${esc(p.code)}">${esc(p.name)}</button>`).join('')}
     </div></div>
     <div class="card" id="lines" style="padding:0"></div>`;
+  const last = M.last?.[cart.store], lastLines = (last?.lines || []).filter(l => product(l.code));
   const onCode = code => {
     if (code === cart.store) return;   // 入口で読んだお店のバーコードがまだ映っているだけ
     const p = product(code);
@@ -832,7 +876,10 @@ Views.cart = () => {
   };
   const drawLines = () => {
     const box = $('#lines'); saveCart();
-    if (!cart.lines.length) { box.innerHTML = '<div class="item muted">まだ何も入っていません</div>'; }
+    if (!cart.lines.length) {
+      box.innerHTML = `<div class="item muted">まだ何も入っていません</div>${lastLines.length ? `<div class="item"><button class="btn w100" id="same" style="padding:8px 12px"><span>前回と同じ（${fmtMD(last.at)}）を入れる<br><small class="muted">${lastLines.map(l => `${esc(product(l.code).name)} ${l.qty}${esc(product(l.code).unit)}`).join('・')}</small></span></button></div>` : ''}`;
+      if ($('#same')) $('#same').onclick = () => { lastLines.forEach(l => add(product(l.code), l.qty)); toast('前回と同じ数を入れました。ちがう所だけ直してください', 3500); };
+    }
     else box.innerHTML = cart.lines.map((l, i) => `
       <div class="item"><span class="grow"><b>${esc(l.name)}</b><br>
         ${l.price == null ? `<span class="neg">卸値が未登録</span> <button class="btn" style="min-height:32px;padding:0 10px" data-price="${i}">値段を入れる</button>`
@@ -899,8 +946,9 @@ Views.pay = () => {
   $('#payLater').onclick = () => guard(false);
 };
 
+const SLIP = { receipt: '領収書', delivery: '納品書', invoice: '請求書' };
 Views.slip = ({ slip }) => {
-  setTitle(slip.type === 'receipt' ? '領収書' : '納品書');
+  const kindName = SLIP[slip.type]; setTitle(kindName);
   const c = drawSlip(slip, Number(cfg.paper) || 384);
   const gone = LS.get('history', []).find(h => h.no === slip.no)?.voided;
   if (gone) {
@@ -909,7 +957,7 @@ Views.slip = ({ slip }) => {
   }
   $('#view').innerHTML = `<div class="preview" id="pv"></div>
     <button class="btn p w100" id="pr" style="min-height:58px;font-size:19px">印刷する</button>
-    <button class="btn w100" id="sp" style="margin-top:10px">スマホの印刷機能で出す（会社の複合機など）</button>
+    <button class="btn w100" id="sp" style="margin-top:10px">${slip.type === 'invoice' ? 'A4で出す（会社の複合機・PDF）' : 'スマホの印刷機能で出す（会社の複合機など）'}</button>
     <div class="row" style="margin-top:10px"><button class="btn grow" id="sh">画像で共有</button><button class="btn grow" id="hm">ホームへ</button></div>
     <p class="muted">「印刷する」はBluetoothのレシートプリンター用です。控えが要るときは、もう一度押してください。</p>
     ${slip.ref && newServer() ? `<button class="btn w100" id="vd" style="margin-top:18px;color:var(--ng)">まちがえた（この記録を取り消す）</button>` : ''}`;
@@ -917,10 +965,10 @@ Views.slip = ({ slip }) => {
   $('#pr').onclick = () => printCanvas(c);
   $('#sp').onclick = () => {
     let a = $('#printArea'); if (!a) { a = document.createElement('div'); a.id = 'printArea'; document.body.appendChild(a); }
-    a.innerHTML = `<img src="${c.toDataURL('image/png')}" alt="">`;
+    a.innerHTML = slip.type === 'invoice' ? invoiceA4(slip) : `<img src="${c.toDataURL('image/png')}" alt="">`;
     setTimeout(() => window.print(), 100);
   };
-  $('#sh').onclick = () => shareCanvas(c, `${slip.type === 'receipt' ? '領収書' : '納品書'}_${slip.no}`);
+  $('#sh').onclick = () => shareCanvas(c, `${kindName}_${slip.no}`);
   $('#hm').onclick = home;
   if ($('#vd')) $('#vd').onclick = () => {
     const ref = slip.ref, pay = ref.kind === 'payment';
@@ -958,12 +1006,14 @@ Views.collect = ({ store: sc }) => {
     ${old.length && old.length < list.length ? `<div class="chips" style="margin-bottom:10px"><button id="c1">先月末まで（${old.length}回）</button><button id="c2">今月分も全部（${list.length}回）</button></div>` : ''}
     <div class="card" style="padding:0" id="ul"></div>
     <div class="card"><h2>受け取り方</h2><div class="seg" id="seg">${['現金', '振込', 'その他'].map(m => `<button data-m="${m}" class="${m === method ? 'on' : ''}">${m}</button>`).join('')}</div>
-    <p class="muted" id="stampNote"></p></div>`;
+    <p class="muted" id="stampNote"></p></div>
+    ${server3() ? `<div class="card"><h2>まだもらわない → 請求書だけ出す</h2><button class="btn w100" id="bl">選んだ分の請求書を作る</button><p class="muted">お金をもらった記録にはなりません。未回収のまま残ります。</p></div>` : ''}`;
+  if ($('#bl')) $('#bl').onclick = () => { const ids = list.filter(u => picked.has(u.id)); if (!ids.length) return toast('請求する納品を選んでください'); go('bill', { store: sc, chosen: ids }); };
   const draw = () => {
     $('#ul').innerHTML = list.map(u => {
       const t = calcSums(u.lines).total;
       return `<label class="item"><input type="checkbox" class="chk" data-id="${u.id}" ${picked.has(u.id) ? 'checked' : ''}>
-        <span class="grow"><b>${fmtMD(u.at)} 納品</b>　<span class="muted">${esc(u.no || '')}</span><br><span class="muted">${u.lines.map(l => `${esc(l.name)} ${l.qty}${esc(l.unit)}`).join('・')}</span></span><span>${yen(t)}</span></label>`;
+        <span class="grow"><b>${fmtMD(u.at)} 納品</b>　${M.billed?.[u.id] ? '<span class="tag n">請求ずみ</span>' : ''} <span class="muted">${esc(u.no || '')}</span><br><span class="muted">${u.lines.map(l => `${esc(l.name)} ${l.qty}${esc(l.unit)}`).join('・')}</span></span><span>${yen(t)}</span></label>`;
     }).join('');
     $$('#ul [data-id]').forEach(c => c.onchange = () => { c.checked ? picked.add(c.dataset.id) : picked.delete(c.dataset.id); draw(); });
     const chosen = list.filter(u => picked.has(u.id));
@@ -974,11 +1024,10 @@ Views.collect = ({ store: sc }) => {
     $('#got').onclick = () => {
       const lines = mergeLines(chosen.flatMap(u => u.lines));
       const at = new Date().toISOString(), receiptNo = nextNo('R');
-      const first = chosen[0].at, last = chosen[chosen.length - 1].at;
       const p = { id: uid(), at, staff: cfg.staff, store: sc, deliveryIds: chosen.map(u => u.id), amount: sums.total, method, receiptNo, stamp: sums.ex >= 50000 };
       if (!submit('payment', p)) return;
       const slip = { type: 'receipt', no: receiptNo, at, addressee: s.addressee || s.name, storeName: s.name, store: sc, lines, sums, method, staff: cfg.staff, stamp: p.stamp, demo: isDemo(), ref: { kind: 'payment', paymentId: p.id, restore: chosen },
-        period: fmtDate(first) === fmtDate(last) ? `${fmtDate(first)} 納品分` : `${fmtDate(first)}〜${fmtMD(last)} 納品分（${chosen.length}回）`, tadashi: M.settings.tadashi, issuer: issuerNow() };
+        period: periodOf(chosen), tadashi: M.settings.tadashi, issuer: issuerNow() };
       saveHistory(slip); stack.length = 1; go('slip', { slip });
     };
   };
@@ -986,6 +1035,82 @@ Views.collect = ({ store: sc }) => {
   const only = a => { picked.clear(); a.forEach(u => picked.add(u.id)); draw(); };
   if ($('#c1')) { $('#c1').onclick = () => only(old); $('#c2').onclick = () => only(list); }
   draw();
+};
+
+const periodOf = us => { const a = us[0].at, b = us[us.length - 1].at; return fmtDate(a) === fmtDate(b) ? `${fmtDate(a)} 納品分` : `${fmtDate(a)}〜${fmtMD(b)} 納品分（${us.length}回）`; };
+Views.bill = ({ store: sc, chosen }) => {
+  const s = anyStore(sc); if (!s) return home();
+  setTitle('請求書：' + s.name);
+  const lines = mergeLines(chosen.flatMap(u => u.lines)), sums = calcSums(lines), n = new Date(), e = new Date(n.getFullYear(), n.getMonth() + (n.getDate() <= 10 ? 1 : 2), 0);
+  const again = chosen.filter(u => M.billed?.[u.id]);
+  $('#view').innerHTML = `
+    ${again.length ? `<div class="banner">このうち ${again.length}回分は、もう請求書（${esc([...new Set(again.map(u => M.billed[u.id]))].join('・'))}）を出しています。出し直すときは、前の請求書を破ってもらってください。</div>` : ''}
+    <div class="card"><h2>${esc(s.addressee || s.name)} 様</h2><p>${esc(periodOf(chosen))}</p><p class="total">${yen(sums.total)}<span class="muted">（税込）</span></p>
+      <label class="f">お支払期限（空でもよい）</label><input type="date" id="due" value="${e.getFullYear()}-${pad2(e.getMonth() + 1)}-${pad2(e.getDate())}">
+      <label class="f">お振込先</label><p>${M.settings.bank ? esc(M.settings.bank) : '<span class="muted">未設定（「お店・商品の設定」→「円山製麺」で入れると載ります）</span>'}</p>
+      ${goodRegno() ? '' : `<p class="muted" style="color:var(--warn)">登録番号（T＋13桁）が未設定です。請求書に載りません</p>`}</div>`;
+  foot(`<button class="btn grow" id="cx">やめる</button><button class="btn p grow" id="mk">請求書を作る</button>`);
+  $('#cx').onclick = back;
+  $('#mk').onclick = () => {
+    const at = new Date().toISOString(), no = nextNo('S'), due = $('#due').value.replace(/-/g, '/'), period = periodOf(chosen);
+    if (!submit('bill', { id: uid(), no, at, staff: cfg.staff, store: sc, amount: sums.total, deliveryIds: chosen.map(u => u.id), period, due })) return;
+    const slip = { type: 'invoice', no, at, addressee: s.addressee || s.name, storeName: s.name, store: sc, lines, sums, groups: chosen.map(u => ({ at: u.at, lines: u.lines })), staff: cfg.staff, demo: isDemo(), period, due, issuer: issuerNow() };
+    saveHistory(slip); stack.length = 1; go('slip', { slip });
+  };
+};
+
+/* ====== 集計・現金合わせ ====== */
+Views.report = ({ mode = 'me', off = 0 } = {}) => {
+  setTitle('集計・現金合わせ');
+  const month = mode === 'month', n = new Date();
+  const a = month ? new Date(n.getFullYear(), n.getMonth() + off, 1) : new Date(n.getFullYear(), n.getMonth(), n.getDate() + off);
+  const b = month ? new Date(a.getFullYear(), a.getMonth() + 1, 1) : new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
+  const from = a.toISOString(), to = b.toISOString(), inn = t => t && t >= from && t < to, day = fmtDate(a);
+  const move = p => { stack[stack.length - 1].params = p; go('report', p, false); };
+  $('#view').innerHTML = `<div class="seg" id="rm" style="margin-bottom:10px">${[['me', 'このスマホ'], ['all', '全員'], ['month', '月']].map(([k, l]) => `<button data-v="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="row" style="margin-bottom:12px"><button class="btn" id="pv0" aria-label="前">‹</button><b class="grow" style="text-align:center">${month ? `${a.getFullYear()}年${a.getMonth() + 1}月` : `${day}（${'日月火水木金土'[a.getDay()]}）${off ? '' : ' 今日'}`}</b><button class="btn" id="nx0" aria-label="次" ${off >= 0 ? 'disabled' : ''}>›</button></div>
+    <div id="rb"><div class="card">読み込み中…</div></div>`;
+  $$('#rm button').forEach(x => x.onclick = () => move({ mode: x.dataset.v, off: 0 }));
+  $('#pv0').onclick = () => move({ mode, off: off - 1 }); $('#nx0').onclick = () => move({ mode, off: off + 1 });
+  // 入金は「もらった日に＋、取り消した日に−」。前の日の領収書を今日直しても、手元の現金と合う
+  const byMethod = pays => { const m = {}; for (const p of pays) { m[p.method] = m[p.method] || 0; if (inn(p.at)) m[p.method] += p.amount; if (inn(p.voided)) m[p.method] -= p.amount; } return m; };
+  const table = (delivs, pays) => { const m = byMethod(pays), sum = delivs.reduce((x, d) => x + d.total, 0);
+    return `<div class="card"><h2>納品</h2><table><tr><td>${delivs.length}回</td><td class="r"><b>${yen(sum)}</b></td></tr></table></div>
+    <div class="card"><h2>もらったお金</h2><table>${['現金', '振込', 'その他'].filter(k => k === '現金' || m[k]).map(k => `<tr><td>${k}</td><td class="r"><b>${yen(m[k] || 0)}</b></td></tr>`).join('')}</table></div>`; };
+  if (mode === 'me') {
+    const h = LS.get('history', []).filter(x => !!x.demo === isDemo());
+    const delivs = h.filter(x => x.ref?.kind === 'delivery' && !x.voided && inn(x.at)).map(x => ({ total: x.sums.total }));
+    const pays = h.filter(x => x.type === 'receipt' && (inn(x.at) || inn(x.voided))).map(x => ({ at: x.at, voided: x.voided, amount: x.sums.total, method: x.method }));
+    const expect = byMethod(pays)['現金'] || 0, done = LS.get('cashDone', {})[(isDemo() ? 'demo' : '') + day];
+    $('#rb').innerHTML = table(delivs, pays) + (server3() ? `<div class="card"><h2>現金合わせ</h2>
+      <p>このスマホで受け取った現金は <b>${yen(expect)}</b> のはずです。</p>
+      <label class="f">数えた現金（お釣り用に入れておいたお金は引く）</label><input class="numbig" id="cn" type="number" inputmode="numeric" placeholder="0">
+      <p id="cd1" style="font-weight:700;min-height:1.5em;text-align:center"></p>
+      <input id="cm" placeholder="合わないときの理由（あれば）"><button class="btn p w100" id="cs" style="margin-top:10px">記録する</button>
+      ${done ? `<p class="muted">${fmtDT(done.at)} に記録ずみ：${yen(done.counted)}（${done.diff ? (done.diff > 0 ? '多い ' : '足りない ') + yen(Math.abs(done.diff)) : 'ぴったり'}）</p>` : ''}</div>` : '');
+    if (!$('#cn')) return;
+    const diff = () => Number($('#cn').value) - expect;
+    $('#cn').oninput = () => { const d = diff(), e = $('#cd1'); if ($('#cn').value === '') { e.textContent = ''; return; } e.textContent = d ? `${yen(Math.abs(d))} ${d > 0 ? '多い' : '足りない'}` : 'ぴったり'; e.style.color = d ? 'var(--ng)' : 'var(--ok)'; };
+    $('#cs').onclick = () => {
+      const v = $('#cn').value; if (v === '' || !Number.isInteger(Number(v)) || Number(v) < 0) return toast('数えた現金を入れてください');
+      const c = { id: uid(), at: new Date().toISOString(), staff: cfg.staff, dev: deviceTag, day, expect, counted: Number(v), note: $('#cm').value.trim() };
+      if (!submit('cash', c)) return;
+      const all = LS.get('cashDone', {}), ks = Object.keys(all); if (ks.length > 60) delete all[ks[0]];
+      LS.set('cashDone', { ...all, [(isDemo() ? 'demo' : '') + day]: { at: c.at, counted: c.counted, diff: c.counted - expect } });
+      toast('記録しました'); go('report', { mode, off }, false);
+    };
+    return;
+  }
+  if (!server3()) { $('#rb').innerHTML = '<div class="card">いまは使えません。</div>'; return; }
+  const here = nav;
+  (async () => {
+    let r; try { if (Q.all().length) await flush(); r = await api('report', { from, to }); } catch (e) { if (here === nav) $('#rb').innerHTML = `<div class="card">読み込めませんでした（電波？）<br><button class="btn" id="ra">もう一度</button></div>`; if ($('#ra')) $('#ra').onclick = () => move({ mode, off }); return; }
+    if (here !== nav) return;
+    const by = {}; for (const d of r.delivs) { const x = by[d.store] = by[d.store] || { name: d.name, n: 0, t: 0, u: 0 }; x.n++; x.t += d.total; if (!d.paid) x.u += d.total; }
+    const L = Object.values(by).sort((x, y) => y.t - x.t);
+    $('#rb').innerHTML = table(r.delivs, r.pays) + `<div class="card"><h2>お店ごと</h2><table>${L.map(x => `<tr><td><b>${esc(x.name)}</b><br><span class="muted">${x.n}回</span></td><td class="r">${yen(x.t)}${x.u ? `<br><span class="tag n">未回収 ${yen(x.u)}</span>` : ''}</td></tr>`).join('') || '<tr><td class="muted">納品はありません</td></tr>'}</table></div>
+      ${month ? '' : `<div class="card"><h2>現金合わせ</h2><table>${r.cash.map(c => { const d = c.counted - c.expect; return `<tr><td>${esc(c.staff)}<br><span class="muted">${esc(c.dev)}・${esc(c.day)}分</span></td><td class="r">${yen(c.counted)}<br><span class="${d ? 'neg' : 'muted'}">${d ? (d > 0 ? '多い ' : '足りない ') + yen(Math.abs(d)) : 'ぴったり'}</span></td></tr>`; }).join('') || '<tr><td class="muted">まだ記録がありません</td></tr>'}</table></div>`}`;
+  })();
 };
 
 Views.stockin = () => {
@@ -1003,20 +1128,20 @@ Views.stockin = () => {
     let kind = p.kind === '麺' ? '製造' : '仕入';
     const cur = M.stock[p.code] ?? 0;
     openModal(`<h3>${esc(p.name)}</h3><p class="muted">いまの在庫：${cur}${esc(p.unit)}</p>
-      <div class="seg" id="ks">${['製造', '仕入', '棚卸'].map(k => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${k === '棚卸' ? '数え直し' : k}</button>`).join('')}</div>
+      <div class="seg" id="ks">${['製造', '仕入', '廃棄', '棚卸'].map(k => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${k === '棚卸' ? '数え直し' : k === '廃棄' ? '捨てた・試食' : k}</button>`).join('')}</div>
       <p class="muted" id="kh"></p>
       <input class="numbig" id="qn" type="number" inputmode="numeric" placeholder="0">
       <div class="row" style="margin-top:10px"><button class="btn grow" id="qc">やめる</button><button class="btn p grow" id="qo">記録する</button></div>`, close => {
-      const hint = () => { $('#kh').textContent = kind === '棚卸' ? '実際に数えた数を入れてください（差を自動で直します）' : `増えた数（${p.unit}）を入れてください`; };
+      const hint = () => { $('#kh').textContent = kind === '棚卸' ? '実際に数えた数を入れてください（差を自動で直します）' : kind === '廃棄' ? `減った数（${p.unit}）を入れてください` : `増えた数（${p.unit}）を入れてください`; };
       $$('#ks button').forEach(b => b.onclick = () => { kind = b.dataset.k; $$('#ks button').forEach(x => x.classList.toggle('on', x === b)); hint(); });
       hint(); setTimeout(() => $('#qn')?.focus(), 50);
       const ok = () => {
         const n = Number($('#qn').value);
         if (!(n >= 0) || !Number.isInteger(n) || n > 999999 || $('#qn').value === '') return toast('数を入れてください');
         if (kind !== '棚卸' && n === 0) return toast('0は記録しません');
-        const qty = kind === '棚卸' ? n - cur : n;
+        const qty = kind === '棚卸' ? n - cur : kind === '廃棄' ? -n : n;
         if (!submit('stockin', { id: uid(), at: new Date().toISOString(), staff: cfg.staff, code: p.code, qty, kind, note: kind === '棚卸' ? `数えた数 ${n}（前 ${cur}）` : '', ...(kind === '棚卸' ? { counted: n } : {}) })) return;
-        close(); toast(kind === '棚卸' ? `${p.name}：${n}${p.unit} に合わせました` : `${p.name} +${n}${p.unit}`); go('stockin', {}, false);
+        close(); toast(kind === '棚卸' ? `${p.name}：${n}${p.unit} に合わせました` : `${p.name} ${kind === '廃棄' ? '−' : '+'}${n}${p.unit}`); go('stockin', {}, false);
       };
       $('#qo').onclick = ok; $('#qn').onkeydown = e => { if (e.key === 'Enter') ok(); }; $('#qc').onclick = close;
     });
@@ -1030,7 +1155,7 @@ Views.stockin = () => {
 Views.stock = () => {
   freshen(() => go('stock', {}, false));
   setTitle('在庫');
-  const rows = k => activeProducts().filter(p => p.kind === k).map(p => { const n = M.stock[p.code] ?? 0; return `<tr><td>${esc(p.name)}</td><td class="r ${n < 0 ? 'neg' : ''}">${n}${esc(p.unit)}</td></tr>`; }).join('');
+  const rows = k => activeProducts().filter(p => p.kind === k).map(p => { const n = M.stock[p.code] ?? 0; return `<tr><td>${esc(p.name)}</td><td class="r ${n < 0 ? 'neg' : ''}">${p.low > 0 && n <= p.low ? '<span class="tag n">少ない</span> ' : ''}${n}${esc(p.unit)}</td></tr>`; }).join('');
   $('#view').innerHTML = `<div class="card"><h2>麺</h2><table>${rows('麺')}</table></div>
     <div class="card"><h2>タレ</h2><table>${rows('タレ')}</table></div>
     <p class="muted">マイナスは「入庫の記録が足りない」しるしです。数え直しで合わせられます。<br>更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}</p>
@@ -1043,7 +1168,7 @@ Views.history = () => {
   const h = LS.get('history', []);
   $('#view').innerHTML = `<p class="muted">この端末で出したものだけ並びます（最大300件）。タップで再印刷・取り消し。</p>
     <div class="card list" style="padding:0">${h.map((s, i) => `<button data-i="${i}"><span class="grow"><b>${esc(s.storeName || s.addressee)}</b>　<span class="muted">${fmtDT(s.at)}</span><br><span class="muted">${esc(s.no)}</span></span>
-      ${s.voided ? '<span class="tag n">取消</span>' : ''}<span class="tag ${s.type === 'receipt' ? 't' : 'm'}">${s.type === 'receipt' ? '領収書' : '納品書'}</span><b>${yen(s.sums.total)}</b></button>`).join('') || '<div class="item muted">まだありません</div>'}</div>`;
+      ${s.voided ? '<span class="tag n">取消</span>' : ''}<span class="tag ${s.type === 'receipt' ? 't' : s.type === 'invoice' ? 'n' : 'm'}">${SLIP[s.type]}</span><b>${yen(s.sums.total)}</b></button>`).join('') || '<div class="item muted">まだありません</div>'}</div>`;
   $$('[data-i]').forEach(b => b.onclick = () => go('slip', { slip: { ...h[b.dataset.i], reprint: true } }));
 };
 
@@ -1056,6 +1181,8 @@ Views.settings = () => {
     <div class="card"><h2>プリンター</h2>
       <label class="f">用紙の幅</label>
       <select id="pw"><option value="384" ${cfg.paper == 384 ? 'selected' : ''}>58mm（小さい方）</option><option value="576" ${cfg.paper == 576 ? 'selected' : ''}>80mm（大きい方）</option></select>
+      <label class="f">つなぎ方</label>
+      <select id="pm"><option value="bt" ${cfg.printer !== 'rawbt' ? 'selected' : ''}>直接つなぐ（ふつうはこちら）</option><option value="rawbt" ${cfg.printer === 'rawbt' ? 'selected' : ''}>予備：RawBTアプリを通す</option></select>
       <div class="row" style="margin-top:10px"><button class="btn grow" id="bc">つなぐ</button><button class="btn grow" id="bt">試し印刷</button></div>
       <p class="muted" id="bs">${BT.ch ? 'つながっています' : 'まだつないでいません'}</p></div>
     <div class="card"><h2>本番につなぐ（スプレッドシート）</h2>
@@ -1064,14 +1191,17 @@ Views.settings = () => {
       <details style="margin-top:8px"><summary class="muted">記録係のURL（ふつうは空のまま）</summary>
       <input id="au" value="${esc(cfg.apiUrl)}" placeholder="${esc(DEFAULT_API || 'https://script.google.com/macros/s/…/exec')}" style="margin-top:6px"></details>
       <button class="btn p w100" id="as" style="margin-top:10px">保存してつなぐ</button></div>
-    ${failed.length ? `<div class="card"><h2>送れなかった記録（${failed.length}件）</h2>${failed.map(f => `<div class="muted">${esc(({ deliver: '納品', payment: '集金', stockin: '入庫', void: '取り消し' })[f.action] || '設定の変更')}　${esc(M && anyStore(f.data?.store)?.name || f.data?.label || '')}　${f.data?.at ? fmtDT(f.data.at) : ''}：${esc(f.error)}</div>`).join('')}
+    ${failed.length ? `<div class="card"><h2>送れなかった記録（${failed.length}件）</h2>${failed.map(f => `<div class="muted">${esc(({ deliver: '納品', payment: '集金', stockin: '入庫', void: '取り消し', bill: '請求書', cash: '現金合わせ' })[f.action] || '設定の変更')}　${esc(M && anyStore(f.data?.store)?.name || f.data?.label || '')}　${f.data?.at ? fmtDT(f.data.at) : ''}：${esc(f.error)}</div>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn grow" id="fr">もう一度送る</button><button class="btn grow" id="fc">消す</button></div></div>` : ''}
     <div class="card"><h2>その他</h2>
       <a class="btn w100" href="labels.html" target="_blank">麺・お店のバーコード表を印刷する</a>
       ${isDemo() ? `<button class="btn w100" id="dr" style="margin-top:10px">お試しデータを最初に戻す</button>` : ''}
+      <a class="btn w100" href="manual.html" style="margin-top:10px;text-decoration:none">使い方（画像つき）</a>
+      ${!isDemo() && server3() ? `<p class="muted">シートの控え：${M.backupAt ? `${fmtDT(M.backupAt)} にとりました` : 'まだありません'}${M.backupAt && Date.now() - new Date(M.backupAt) > 3 * 864e5 ? '<br><span class="neg">3日以上とれていません。この仕組みを管理している人に知らせてください</span>' : ''}</p>` : ''}
       <p class="muted">版：${VERSION}／端末：${deviceTag}／未送信：${Q.all().length}</p></div>`;
   if ($('#who2')) $('#who2').onclick = () => pickStaff(() => go('settings', {}, false));
   $('#pw').onchange = () => { cfg.paper = Number($('#pw').value); saveCfg(); };
+  $('#pm').onchange = () => { cfg.printer = $('#pm').value; saveCfg(); };
   $('#bc').onclick = async () => { try { const n = await BT.connect(); $('#bs').textContent = 'つながりました：' + n; } catch (e) { $('#bs').textContent = e.name === 'NotFoundError' ? '選ばずに閉じました' : 'つなげませんでした：' + e.message; } };
   $('#bt').onclick = () => printCanvas(drawSlip({ type: 'delivery', no: 'TEST', at: new Date().toISOString(), addressee: '試し印刷', lines: [{ name: '日本語の試し 麺・タレ', unit: '玉', rate: 8, qty: 1, price: 100 }], sums: calcSums([{ rate: 8, qty: 1, price: 100 }]), payNote: '試し', staff: cfg.staff || '—', issuer: M ? issuerNow() : {}, demo: true }, Number(cfg.paper) || 384));
   $('#as').onclick = async () => {
@@ -1114,7 +1244,7 @@ function bindSeg(id, onPick) { $$('#' + id + ' button').forEach(b => b.onclick =
 
 const bindTabs = () => $$('#tabs button').forEach(b => b.onclick = () => { stack[stack.length - 1].params = { tab: b.dataset.t }; go('admin', { tab: b.dataset.t }, false); });
 function issuerTab() {   // 領収書に載る円山製麺の情報と、担当の名前
-  const s = M.settings, f = [['issuer', '名前（領収書の発行者）', '例：円山製麺'], ['address', '住所', '例：札幌市中央区…'], ['tel', '電話', '例：011-000-0000'], ['regno', 'インボイスの登録番号（T＋13桁）', 'T1234567890123'], ['tadashi', '但し書き', '麺・タレ代として']];
+  const s = M.settings, f = [['issuer', '名前（領収書の発行者）', '例：円山製麺'], ['address', '住所', '例：札幌市中央区…'], ['tel', '電話', '例：011-000-0000'], ['regno', 'インボイスの登録番号（T＋13桁）', 'T1234567890123'], ['tadashi', '但し書き', '麺・タレ代として'], ...(server3() ? [['bank', '振込先（請求書に出ます）', '例：○○銀行 △△支店 普通 1234567']] : [])];
   if (!newServer()) { $('#view').innerHTML = `<div class="seg" id="tabs" style="margin-bottom:12px"><button data-t="store">お店</button><button data-t="product">商品</button><button data-t="issuer" class="on">円山製麺</button></div><div class="card">住所・電話・登録番号・担当の名前は、いまはスプレッドシートの「設定」「担当」タブで入れてください。</div>`; return bindTabs(); }
   const show = k => k === 'regno' && s[k] === 'T' ? '' : s[k] || '';
   $('#view').innerHTML = `<div class="seg" id="tabs" style="margin-bottom:12px"><button data-t="store">お店（${M.stores.length}）</button><button data-t="product">商品（${M.products.length}）</button><button data-t="issuer" class="on">円山製麺</button></div>
@@ -1213,6 +1343,7 @@ Views.editProduct = ({ code, preset }) => {
       <label class="f">単位</label><input id="un" value="${esc(p.unit)}" placeholder="玉・本・袋など">
       <label class="f">消費税</label>${segHTML('rt', ['8', '10'], rate)}
       <p class="muted">食品は8%（軽減税率）。容器代など食品でない物は10%。</p>
+      ${server3() ? `<label class="f">残りがこの数になったら知らせる（空なら知らせない）</label><input id="lw" type="number" inputmode="numeric" min="0" value="${p.low > 0 ? p.low : ''}" placeholder="例：50">` : ''}
       ${isNew ? '' : `<label class="f">この商品を</label>${segHTML('ac', ['使う', '使わない'], active ? '使う' : '使わない')}`}
     </div>`;
   bindSeg('kd', v => { kind = v; if (!unitTouched) $('#un').value = v === '麺' ? '玉' : '本'; });
@@ -1236,7 +1367,8 @@ Views.editProduct = ({ code, preset }) => {
     if (isNew && !sure && /^\d{13}$/.test(c) && ean13Check(c.slice(0, 12)) !== c[12]) return ask('番号の打ちまちがいかも', `${c} は、バーコードの決まりに合いません。瓶の番号を見直してください。`, 'このまま登録', () => save(true), '直す');
     if (!name) return toast('商品名を入れてください');
     if (!unit) return toast('単位を入れてください');
-    if (!submit('saveProduct', { at: new Date().toISOString(), staff: cfg.staff, product: { code: c, name, kind, unit, rate: Number(rate), active } })) return;
+    const low = $('#lw') ? Number($('#lw').value) : 0; if ($('#lw')?.validity.badInput || !(low >= 0) || !Number.isInteger(low)) return toast('知らせる数は、0以上の数字で入れてください');
+    if (!submit('saveProduct', { at: new Date().toISOString(), staff: cfg.staff, product: { code: c, name, kind, unit, rate: Number(rate), active, ...($('#lw') ? { low: low || null } : {}) } })) return;
     toast(isNew ? `「${name}」を追加しました。お店ごとの卸値も入れてください` : '保存しました', 3500);
     back();
   };

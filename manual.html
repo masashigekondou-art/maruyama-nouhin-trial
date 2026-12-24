@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>円山製麺 納品アプリの使い方</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f1ea;color:#222;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;font-size:16px;line-height:1.6}
+.w{max-width:900px;margin:0 auto;padding:12px}section,.cv{background:#fff;border-radius:14px;padding:18px 16px;margin-bottom:16px;position:relative}
+.cv h1{font-size:28px;margin:0 0 6px;color:#7a2e1f;line-height:1.3}.cv h3{margin:16px 0 4px;font-size:16px;color:#fff;background:var(--c);border-radius:8px;padding:4px 12px}.cv ol{list-style:none;margin:0;padding:0}.cv li a{display:flex;gap:10px;padding:7px 6px;border-bottom:1px dotted #ccc;color:#222;text-decoration:none}.cv li a span{flex:1}
+.pt{display:inline-block;margin:0;font-size:13px;font-weight:700;color:#fff;background:var(--c);border-radius:99px;padding:2px 12px}h2{margin:6px 0 2px;font-size:23px;line-height:1.35;color:var(--c)}.ld{margin:0 0 10px}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;margin-top:12px}.figs.n2,.figs.n4{grid-template-columns:repeat(2,1fr);max-width:600px;margin-left:auto;margin-right:auto}figure{margin:0;break-inside:avoid}figure>img{width:100%;display:block;border:1px solid #bbb;border-radius:12px}figcaption{margin-top:6px;font-weight:700;font-size:15px;line-height:1.5}
+.ill{aspect-ratio:390/720;border:1px solid #bbb;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 10px;background:#fff;overflow:hidden;font-size:14px}.ill.top{justify-content:flex-start}.ill small{color:#666;font-size:11.5px;line-height:1.4;text-align:center}.ill.dark{background:linear-gradient(#5d7f9e,#2d4358);color:#fff}
+.rd{position:relative;outline:3px solid #e60012;outline-offset:2px;border-radius:8px}.rd em{position:absolute;left:-14px;top:-14px;width:24px;height:24px;border-radius:50%;background:#e60012;color:#fff;font:bold 15px/24px sans-serif;text-align:center}
+.bar{display:flex;width:100%;align-items:center;background:#eee;border-radius:99px;padding:6px 12px;font-size:12px}.bar span{flex:1;overflow:hidden;white-space:nowrap}.bar i{font-style:normal;font-weight:700;font-size:18px;padding:0 8px}.bar .rd em{left:-20px}
+.menu{align-self:flex-end;width:82%;box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:8px;padding:6px 14px}.menu p{margin:8px 0;padding:3px 4px}.ic{text-align:center;padding:10px}.ic img{width:72px;border-radius:18px;display:block;margin:0 auto 4px}
+.xl{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}.xl td,.xl th{border:1px solid #bbb;padding:5px 4px;text-align:left}.xl th{background:#eee;font-weight:400;text-align:center}.tabs{font-size:12px;margin:0;align-self:flex-start}.tabs b{border-bottom:3px solid #2f7a3a}
+.dlg{box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:10px;padding:14px;width:100%;margin-top:20px}.dlg p{margin:14px 6px;padding:4px 6px}.txt{font-size:15px;text-align:center}.txt.l{text-align:left;align-items:stretch}.txt p{margin:4px 0}.stamp{border:2px dashed #333;width:110px;height:110px;display:flex;align-items:center;justify-content:center}
+.nt{background:#fff4d6;border-radius:10px;padding:8px 12px;margin:14px 0 0;font-size:15px}.no{position:absolute;right:16px;top:14px;margin:0;color:#999;font-size:13px}dl{margin:8px 0 0}dt{font-weight:700;font-size:17px;border-left:6px solid var(--c);padding-left:10px;margin-top:14px}dd{margin:2px 0 0 16px}
+.ng>div{display:flex;gap:14px;align-items:center;border:2px solid #e60012;border-radius:12px;padding:12px 16px;margin-top:14px}.ng i{font:bold 44px/1 sans-serif;color:#e60012}.ng p{margin:0}.ng b{font-size:19px}
+@media(max-width:620px){.figs,.figs.n2,.figs.n4{grid-template-columns:1fr;max-width:300px;margin-left:auto;margin-right:auto}}
+@page{size:A4;margin:0}@media print{body{background:#fff;font-size:11pt}.w{max-width:none;padding:0}section,.cv{border-radius:0;margin:0;padding:12mm 13mm;height:297mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}.back{display:none}h2{font-size:19pt}.figs{gap:5mm 7mm;margin-top:3mm;grid-template-columns:repeat(3,1fr)}.figs.n2,.figs.n4{max-width:none;grid-template-columns:repeat(2,54mm);justify-content:center;gap:3mm 18mm}.figs.n3{margin-top:10mm}figcaption{font-size:10pt;line-height:1.4}.figs.n4 figcaption,.figs.n5 figcaption,.figs.n6 figcaption{font-size:9.5pt}.nt{font-size:10.5pt;margin-top:4mm}.cv h3{margin-top:5mm}.cv li a{padding:1.4mm 2mm}.no{right:13mm;top:12mm}}
+</style></head><body><div class="w"><p class="back"><a href="index.html">‹ アプリにもどる</a></p>
+<div class="cv"><h1>円山製麺 納品アプリの使い方</h1><p class="ld">赤い丸の番号の順に押すだけです。写真の店名・金額は見本です。</p><div style="--c:#7a2e1f"><h3>はじめの準備</h3><ol><li><a href="#p1"><span>スマホにアプリを入れる</span>1</a></li><li><a href="#p2"><span>本番につなぐ（合言葉）</span>2</a></li><li><a href="#p3"><span>円山製麺の住所・登録番号を入れる</span>3</a></li><li><a href="#p4"><span>タレを登録する</span>4</a></li><li><a href="#p5"><span>麺を登録する</span>5</a></li><li><a href="#p6"><span>お店と卸値を登録する</span>6</a></li><li><a href="#p7"><span>バーコード表を印刷する</span>7</a></li><li><a href="#p8"><span>プリンターをつなぐ</span>8</a></li></ol></div><div style="--c:#1f5f8b"><h3>毎日の使い方</h3><ol><li><a href="#p9"><span>納品して、その場でお金をもらう</span>9</a></li><li><a href="#p10"><span>領収書を渡す</span>10</a></li><li><a href="#p11"><span>月締めのお店に納品する</span>11</a></li><li><a href="#p12"><span>月末に請求書を出す</span>12</a></li><li><a href="#p13"><span>月締めのお金をもらう（集金）</span>13</a></li><li><a href="#p14"><span>作った麺・仕入れたタレを入れる（入庫）</span>14</a></li><li><a href="#p15"><span>1日の終わりに現金を合わせる</span>15</a></li></ol></div><div style="--c:#2f7a3a"><h3>設定を変えたいとき</h3><ol><li><a href="#p16"><span>卸値を変える</span>16</a></li><li><a href="#p17"><span>都度払い・月締め・宛名を変える</span>17</a></li><li><a href="#p18"><span>取引をやめたお店・売らなくなった商品</span>18</a></li><li><a href="#p19"><span>使う人が変わったとき</span>19</a></li></ol></div><div style="--c:#b5651d"><h3>困ったとき</h3><ol><li><a href="#p20"><span>数をまちがえて記録した</span>20</a></li><li><a href="#p21"><span>こんな時は</span>21</a></li><li><a href="#p22"><span>やってはいけない3つ</span>22</a></li></ol></div></div>
+<section id="p1" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>スマホにアプリを入れる</h2><p class="ld">スマホ1台につき1回だけ。</p>
+<div class="figs n3"><figure><div class="ill"><img src="manual/qr.png" style="width:78%"><small>Chromeで開いてください</small></div><figcaption>① スマホのカメラでこのQRを映して、出てきた住所を押す</figcaption></figure><figure><div class="ill top"><div class="bar"><span>github.io/maruyama…</span><i class="rd">︙<em>2</em></i></div><div class="menu"><p>新しいタブ</p><p>履歴</p><p>ダウンロード</p><p class="rd">ホーム画面に追加<em>3</em></p><p>設定</p></div><small>絵はイメージです。「アプリをインストール」と出る機種もあります</small></div><figcaption>② 右上の「︙」を押す　③「ホーム画面に追加」を押す</figcaption></figure><figure><div class="ill dark"><div class="ic rd"><img src="icon-192.png"><em>4</em><b>円山納品</b></div></div><figcaption>④ このアイコンができたら完了。次からはここから開く</figcaption></figure></div>
+
+<p class="no">1</p></section>
+<section id="p2" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>本番につなぐ（合言葉）</h2><p class="ld">スマホ1台につき1回だけ。つなぐまでは練習用です。</p>
+<div class="figs n4"><figure><div class="ill top"><table class="xl"><tr><th></th><th>A</th><th>B</th></tr><tr><th>2</th><td>発行者名</td><td>円山製麺</td></tr><tr><th>3</th><td>住所</td><td></td></tr><tr><th>4</th><td>電話</td><td></td></tr><tr><th>5</th><td>登録番号</td><td></td></tr><tr><th>6</th><td>但し書き</td><td>麺・タレ代…</td></tr><tr><th>7</th><td>合言葉</td><td class="rd">●●●●●●<em>1</em></td></tr></table><p class="tabs"><b>設定</b> 担当 商品 店 …</p><small>分からないときは、管理している人に聞く</small></div><figcaption>① 合言葉を用意する。シート「円山製麺 納品記録」の「設定」タブ、B7の文字</figcaption></figure><figure><img src="manual/01.jpg" alt=""><figcaption>② アプリの下のほうにある「設定」を押す</figcaption></figure><figure><img src="manual/02.jpg" alt=""><figcaption>③ 合言葉を入れる　④「保存してつなぐ」を押す</figcaption></figure><figure><img src="manual/03.jpg" alt=""><figcaption>⑤ 上の黄色い帯「お試しデータ」が消えたら完了</figcaption></figure></div>
+
+<p class="no">2</p></section>
+<section id="p3" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>円山製麺の住所・登録番号を入れる</h2><p class="ld">最初に1回だけ。だれか1人がやれば、全員のスマホに入ります。</p>
+<div class="figs n4"><figure><img src="manual/04.jpg" alt=""><figcaption>①「お店・商品の設定」を押す</figcaption></figure><figure><img src="manual/05.jpg" alt=""><figcaption>②「円山製麺」を押す</figcaption></figure><figure><img src="manual/06.jpg" alt=""><figcaption>③ 住所・電話・登録番号（Tと数字13桁）・振込先を入れる</figcaption></figure><figure><img src="manual/07.jpg" alt=""><figcaption>④ 使う人の名前を1行に1人ずつ入れる　⑤「保存する」を押す</figcaption></figure></div>
+
+<p class="nt">住所や登録番号は、領収書と請求書にそのまま出ます。</p><p class="no">3</p></section>
+<section id="p4" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>タレを登録する</h2><p class="ld">バーコードがついている商品はこのやり方。商品の数だけくり返します。</p>
+<div class="figs n3"><figure><img src="manual/08.jpg" alt=""><figcaption>①「お店・商品の設定」→「商品」を押す　②「＋ 商品を追加」を押す</figcaption></figure><figure><img src="manual/09.jpg" alt=""><figcaption>③「カメラ」を押して、瓶のバーコードを映す</figcaption></figure><figure><img src="manual/10.jpg" alt=""><figcaption>④ 商品名を入れる　⑤ 種類は「タレ」　⑥「保存する」を押す</figcaption></figure></div>
+
+<p class="nt">商品名は、領収書にそのまま出ます。</p><p class="no">4</p></section>
+<section id="p5" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>麺を登録する</h2><p class="ld">麺はバーコードがないので、アプリに作ってもらいます。</p>
+<div class="figs n3"><figure><img src="manual/11.jpg" alt=""><figcaption>①「＋ 商品を追加」→「自社のバーコードを作る」を押す</figcaption></figure><figure><img src="manual/12.jpg" alt=""><figcaption>② 商品名を入れる　③ 種類は「麺」を押す</figcaption></figure><figure><img src="manual/13.jpg" alt=""><figcaption>④ 残りが少ない時に知らせてほしい数（いらなければ空）　⑤「保存する」を押す</figcaption></figure></div>
+
+<p class="no">5</p></section>
+<section id="p6" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>お店と卸値を登録する</h2><p class="ld">お店の数だけくり返します。ここが「店ごとの設定」です。</p>
+<div class="figs n4"><figure><img src="manual/14.jpg" alt=""><figcaption>①「お店・商品の設定」→「お店」　②「＋ お店を追加」を押す</figcaption></figure><figure><img src="manual/15.jpg" alt=""><figcaption>③ 店名　④ 領収書の宛名（会社の名前）　⑤ その場で払うお店は「都度」、月末にまとめるお店は「月締め」</figcaption></figure><figure><img src="manual/16.jpg" alt=""><figcaption>⑥ このお店の卸値を入れる（税抜・1玉／1本の値段）　⑦「保存する」を押す</figcaption></figure><figure><img src="manual/17.jpg" alt=""><figcaption>⑧「卸値 6/6」のように、左右の数が同じなら入れ忘れなし</figcaption></figure></div>
+
+<p class="nt">値段は「税抜」です。税込で決めているお店は、1.08で割った数を入れてください。</p><p class="no">6</p></section>
+<section id="p7" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>バーコード表を印刷する</h2><p class="ld">麺とお店の分。商品やお店を増やしたら、もう一度印刷します。</p>
+<div class="figs n3"><figure><img src="manual/18.jpg" alt=""><figcaption>① ホームの「設定」→ 下のほうの「バーコード表を印刷する」を押す</figcaption></figure><figure><div class="ill"><img src="manual/labels.jpg" style="width:100%;border:1px solid #ccc"><small>右上の白いボタンが「印刷する」</small></div><figcaption>②「印刷する」を押して、会社の複合機から出す</figcaption></figure><figure><div class="ill txt"><p><b>麺の分</b><br>作業場と、車の中に</p><p><b>お店の分</b><br>伝票ばさみか、お店の納品口に</p></div><figcaption>③ 切って貼る</figcaption></figure></div>
+
+<p class="no">7</p></section>
+<section id="p8" style="--c:#7a2e1f"><p class="pt">はじめの準備</p><h2>プリンターをつなぐ</h2><p class="ld">スマホ1台につき1回だけ。プリンターの電源を入れてから始めます。</p>
+<div class="figs n3"><figure><img src="manual/19.jpg" alt=""><figcaption>① ホームの「設定」→「つなぐ」を押す</figcaption></figure><figure><div class="ill top"><div class="dlg"><b>github.io がペア設定を要求しています</b><p class="rd">TM-P20II_000000<em>2</em></p><p>不明なデバイス</p><p style="text-align:right"><span class="rd" style="display:inline-block">ペア設定<em>3</em></span></p></div><small>絵はイメージです。名前は機種でちがいます</small></div><figcaption>② 出てきた一覧からプリンターを選ぶ　③「ペア設定」を押す</figcaption></figure><figure><img src="manual/20.jpg" alt=""><figcaption>④「試し印刷」を押して、紙が出たら完了</figcaption></figure></div>
+
+<p class="nt">スマホの「Bluetooth設定」では、つながなくて大丈夫です。紙が出ないときは「困ったとき」のページへ。</p><p class="no">8</p></section>
+<section id="p9" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>納品して、その場でお金をもらう</h2><p class="ld">「都度」のお店。</p>
+<div class="figs n6"><figure><img src="manual/21.jpg" alt=""><figcaption>①「納品する」を押す</figcaption></figure><figure><img src="manual/22.jpg" alt=""><figcaption>② お店のバーコードを映す（名前を押してもよい）</figcaption></figure><figure><img src="manual/23.jpg" alt=""><figcaption>③ タレは、1本につき1回映す</figcaption></figure><figure><img src="manual/24.jpg" alt=""><figcaption>④ 麺は、1回映して玉数を打つ　⑤「入れる」を押す</figcaption></figure><figure><img src="manual/25.jpg" alt=""><figcaption>⑥ 数と合計を見て「確認へ」を押す</figcaption></figure><figure><img src="manual/26.jpg" alt=""><figcaption>⑦ お金をもらってから「お金をもらった」を押す</figcaption></figure></div>
+
+<p class="nt">前回とほとんど同じ納品なら、「前回と同じを入れる」のボタンが早いです。</p><p class="no">9</p></section>
+<section id="p10" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>領収書を渡す</h2><p class="ld">「お金をもらった」を押すと、領収書の画面になります。</p>
+<div class="figs n3"><figure><img src="manual/27.jpg" alt=""><figcaption>① 宛名と金額を見る</figcaption></figure><figure><img src="manual/28.jpg" alt=""><figcaption>②「印刷する」を押す → 切って渡す</figcaption></figure><figure><div class="ill txt"><div class="stamp">収入印紙</div><p>この四角が出た時だけ貼ります</p></div><figcaption>税抜5万円以上のときは、点線の四角に収入印紙を貼って割印する</figcaption></figure></div>
+
+<p class="nt">会社の複合機から出すときは「スマホの印刷機能で出す」を押します。</p><p class="no">10</p></section>
+<section id="p11" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>月締めのお店に納品する</h2><p class="ld">納品までは同じ。最後のボタンだけちがいます。</p>
+<div class="figs n3"><figure><img src="manual/29.jpg" alt=""><figcaption>① お店を選んで、商品を入れて「確認へ」</figcaption></figure><figure><img src="manual/30.jpg" alt=""><figcaption>②「月締めで記録する」を押す</figcaption></figure><figure><img src="manual/31.jpg" alt=""><figcaption>③ 納品書が出るので「印刷する」を押して渡す</figcaption></figure></div>
+
+<p class="nt">お金の記録は「未回収」にたまっていきます。</p><p class="no">11</p></section>
+<section id="p12" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>月末に請求書を出す</h2><p class="ld">お金はまだもらっていない時。</p>
+<div class="figs n5"><figure><img src="manual/32.jpg" alt=""><figcaption>①「集金する」を押して、お店を選ぶ</figcaption></figure><figure><img src="manual/33.jpg" alt=""><figcaption>② 請求する納品に✓が入っているか見る（先月末までが最初から選ばれています）</figcaption></figure><figure><img src="manual/34.jpg" alt=""><figcaption>③「選んだ分の請求書を作る」を押す</figcaption></figure><figure><img src="manual/35.jpg" alt=""><figcaption>④ 支払期限を見て　⑤「請求書を作る」を押す</figcaption></figure><figure><img src="manual/36.jpg" alt=""><figcaption>⑥「A4で出す」を押す（複合機で印刷・PDFで保存もできます）</figcaption></figure></div>
+
+<p class="nt">請求書を出しても「未回収」のままです。お金をもらったら、次のページの「集金する」をやります。</p><p class="no">12</p></section>
+<section id="p13" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>月締めのお金をもらう（集金）</h2><p class="ld">まとめて1枚の領収書になります。振込で入ったときも、ここで記録します。</p>
+<div class="figs n4"><figure><img src="manual/37.jpg" alt=""><figcaption>①「集金する」を押して、お店を選ぶ</figcaption></figure><figure><img src="manual/38.jpg" alt=""><figcaption>② もらう分に✓が入っているか見る</figcaption></figure><figure><img src="manual/39.jpg" alt=""><figcaption>③ 現金か振込かを選ぶ　④「受け取った」を押す</figcaption></figure><figure><img src="manual/40.jpg" alt=""><figcaption>⑤ 領収書が出るので「印刷する」を押して渡す</figcaption></figure></div>
+
+<p class="no">13</p></section>
+<section id="p14" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>作った麺・仕入れたタレを入れる（入庫）</h2><p class="ld">これを忘れると、在庫がマイナスになります。</p>
+<div class="figs n4"><figure><img src="manual/41.jpg" alt=""><figcaption>①「入庫する」を押す</figcaption></figure><figure><img src="manual/42.jpg" alt=""><figcaption>② 商品を映す（名前を押してもよい）</figcaption></figure><figure><img src="manual/43.jpg" alt=""><figcaption>③ 種類を選ぶ　④ 数を打つ　⑤「記録する」を押す</figcaption></figure><figure><div class="ill txt l"><p><b>製造</b>　作った麺</p><p><b>仕入</b>　買ったタレなど</p><p><b>捨てた・試食</b>　売らずに減った分</p><p><b>数え直し</b>　実際に数えた数に合わせる（月1回やる）</p></div><figcaption>種類の選び方</figcaption></figure></div>
+
+<p class="no">14</p></section>
+<section id="p15" style="--c:#1f5f8b"><p class="pt">毎日の使い方</p><h2>1日の終わりに現金を合わせる</h2><p class="ld">スマホ1台ごとにやります。2分で終わります。</p>
+<div class="figs n4"><figure><img src="manual/44.jpg" alt=""><figcaption>①「集計・現金合わせ」を押す</figcaption></figure><figure><img src="manual/45.jpg" alt=""><figcaption>② 現金を数えて打つ（お釣り用のお金は引く）</figcaption></figure><figure><img src="manual/46.jpg" alt=""><figcaption>③「ぴったり」と出たら　④「記録する」を押す</figcaption></figure><figure><img src="manual/47.jpg" alt=""><figcaption>「全員」「月」を押すと、みんなの分や、お店ごとの売上が見られます</figcaption></figure></div>
+
+<p class="nt">合わないときは、理由を書いて、そのまま記録してください。数字を無理に合わせないこと。</p><p class="no">15</p></section>
+<section id="p16" style="--c:#2f7a3a"><p class="pt">設定を変えたいとき</p><h2>卸値を変える</h2><p class="ld">お店ごとに変えられます。変えた瞬間から、全員のスマホが新しい値段になります。</p>
+<div class="figs n3"><figure><img src="manual/48.jpg" alt=""><figcaption>①「お店・商品の設定」を押す</figcaption></figure><figure><img src="manual/49.jpg" alt=""><figcaption>② 変えたいお店を押す</figcaption></figure><figure><img src="manual/50.jpg" alt=""><figcaption>③ 値段を打ち直す　④「保存する」を押す</figcaption></figure></div>
+
+<p class="nt">前に納品した分の金額は変わりません。変えた人と日時は、シートの「変更履歴」に残ります。</p><p class="no">16</p></section>
+<section id="p17" style="--c:#2f7a3a"><p class="pt">設定を変えたいとき</p><h2>都度払い・月締め・宛名を変える</h2>
+<div class="figs n2"><figure><img src="manual/51.jpg" alt=""><figcaption>①「お店・商品の設定」で、お店を押す</figcaption></figure><figure><img src="manual/52.jpg" alt=""><figcaption>② 直したい所を直す　③「保存する」を押す</figcaption></figure></div>
+
+<p class="nt">宛名は、次に出す領収書から変わります。</p><p class="no">17</p></section>
+<section id="p18" style="--c:#2f7a3a"><p class="pt">設定を変えたいとき</p><h2>取引をやめたお店・売らなくなった商品</h2><p class="ld">消さずに「使わない」にします。前の記録はそのまま残ります。</p>
+<div class="figs n3"><figure><img src="manual/53.jpg" alt=""><figcaption>①「お店・商品の設定」で、お店か商品を押す</figcaption></figure><figure><img src="manual/54.jpg" alt=""><figcaption>②「使わない」を押す　③「保存する」を押す</figcaption></figure><figure><img src="manual/55.jpg" alt=""><figcaption>商品も同じ。いちばん下にあります</figcaption></figure></div>
+
+<p class="nt">また使うときは「使う」に戻すだけです。</p><p class="no">18</p></section>
+<section id="p19" style="--c:#2f7a3a"><p class="pt">設定を変えたいとき</p><h2>使う人が変わったとき</h2>
+<div class="figs n3"><figure><img src="manual/56.jpg" alt=""><figcaption>①「お店・商品の設定」→「円山製麺」を押す</figcaption></figure><figure><img src="manual/57.jpg" alt=""><figcaption>② 名前を足す・消す　③「保存する」を押す</figcaption></figure><figure><img src="manual/58.jpg" alt=""><figcaption>いまスマホを使っている人は、ホームの「担当」を押して変える（毎朝1回、自動で聞かれます）</figcaption></figure></div>
+
+<p class="nt">やめた人がいたら、合言葉も変えます（「困ったとき」のページ）。</p><p class="no">19</p></section>
+<section id="p20" style="--c:#b5651d"><p class="pt">困ったとき</p><h2>数をまちがえて記録した</h2><p class="ld">記録したスマホで直します。</p>
+<div class="figs n4"><figure><img src="manual/59.jpg" alt=""><figcaption>①「発行した控え」を押す</figcaption></figure><figure><img src="manual/60.jpg" alt=""><figcaption>② まちがえた伝票を押す</figcaption></figure><figure><img src="manual/61.jpg" alt=""><figcaption>③ いちばん下の「まちがえた」を押す</figcaption></figure><figure><img src="manual/62.jpg" alt=""><figcaption>④「取り消して、直して入れ直す」を押す → 正しい数に直して、もう一度記録する</figcaption></figure></div>
+
+<p class="nt">渡してしまった領収書は、返してもらって破ってください。</p><p class="no">20</p></section>
+<section id="p21" style="--c:#b5651d"><p class="pt">困ったとき</p><h2>こんな時は</h2>
+
+<dl><dt>右上に「未送信」と出る</dt><dd>電波が悪いだけです。記録はスマホに残っていて、電波が戻ると自動で送られます。何もしなくて大丈夫。</dd><dt>バーコードが読めない</dt><dd>暗い所では「ライト」を押す。それでもだめなら、商品の名前を押せば入ります。</dd><dt>印刷できない</dt><dd>①プリンターの電源と紙を見る　②もう一度「印刷する」を押す　③「設定」→「つなぐ」でつなぎ直す。急ぐときは「画像で共有」か、会社の複合機で出す。</dd><dt>「合言葉を確認」と出る</dt><dd>合言葉が変わりました。新しい合言葉を聞いて、「設定」に入れ直す。記録は消えていません。</dd><dt>在庫がマイナスになった</dt><dd>入庫の入れ忘れです。「入庫する」で入れるか、数えて「数え直し」をする。</dd><dt>「卸値が未登録」と出る</dt><dd>「値段を入れる」を押せば、今回だけの値段で進めます。あとで「お店・商品の設定」にも入れてください。</dd><dt>知らないバーコードと言われた</dt><dd>まだ登録していない商品です。「商品として登録」を押すと、その場で登録できます。</dd><dt>スマホをなくした・人がやめた</dt><dd>管理する人が、シート「設定」タブのB7（合言葉）を別の文字に書きかえる。古い合言葉のスマホは使えなくなります。残りのスマホには新しい合言葉を入れ直す。</dd></dl>
+<p class="no">21</p></section>
+<section id="p22" style="--c:#b5651d"><p class="pt">困ったとき</p><h2>やってはいけない3つ</h2>
+
+<div class="ng"><div><i>×</i><p><b>Chromeの「閲覧データを削除」をしない</b><br>送る前の記録と、スマホの設定が消えます。</p></div><div><i>×</i><p><b>シートの列や行を、消したり並べ替えたりしない</b><br>記録がずれます。直すときは、いつもアプリから。</p></div><div><i>×</i><p><b>合言葉を、使う人以外に教えない</b><br>知っている人は、だれでも記録を書きかえられます。</p></div></div>
+<p class="no">22</p></section></div></body></html>
