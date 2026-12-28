@@ -1,5 +1,5 @@
 // 電波がなくても画面だけは開けるように、画面のファイルを端末にしまっておく係
-const CACHE = 'maruyama-v2.0';
+const CACHE = 'maruyama-v2.1';
 const FILES = ['./', './index.html', './labels.html', './manual.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
