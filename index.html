@@ -92,7 +92,7 @@ td.r,th.r{text-align:right}th.r,td.r b{white-space:nowrap}
 #printArea{display:none}
 main.wide{max-width:1180px}
 #modal .sheet{max-height:94vh;overflow-y:auto}
-#modal .sheet>.row:last-child{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 0 calc(16px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom))}
+#modal .sheet>.row:last-child{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));z-index:2;background:#fff;padding:10px 0 calc(16px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom))}
 .banner.chill{display:block;width:100%;text-align:left;font-size:16px;color:var(--ink);line-height:1.5;border-width:2px;border-color:#e0a92e}.banner.chill.red{border-color:var(--ng)}
 .aging{color:#1f4f7a;font-weight:700;font-size:13px}.tag.ok{background:#dcefdf;color:#1f5c2a}.tag.ng{background:var(--ng);color:#fff}
 .sec{font-family:var(--mincho);font-size:20px;margin:16px 0 8px}.sec small{font-size:14px;color:var(--sub);margin-left:8px}
@@ -135,7 +135,7 @@ main.wide{max-width:1180px}
 
 <script>
 'use strict';
-const VERSION = '2.2（2026-12-29）';
+const VERSION = '2.2.1（2026-12-29）';
 
 /* ====== 小道具 ====== */
 const $ = (s, r = document) => r.querySelector(s);
