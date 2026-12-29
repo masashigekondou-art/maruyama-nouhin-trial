@@ -82,7 +82,7 @@ label.f{display:block;margin:10px 0 4px;font-size:13px;color:var(--sub)}
 .preview canvas{width:100%;max-width:340px;height:auto;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 table{width:100%;border-collapse:collapse}
 td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
-td.r,th.r{text-align:right}
+td.r,th.r{text-align:right}th.r,td.r b{white-space:nowrap}
 .neg{color:var(--ng);font-weight:700}
 .chk{width:24px;height:24px;min-height:0;flex:0 0 auto}
 #torch{position:absolute;right:10px;bottom:10px;min-height:40px;padding:0 12px;border-radius:99px;border:0;background:rgba(255,255,255,.88);font-size:14px;font-weight:700}
@@ -91,6 +91,15 @@ td.r,th.r{text-align:right}
 .banner.red{background:#fde2df;border-color:#f3b1aa}
 #printArea{display:none}
 main.wide{max-width:1180px}
+#modal .sheet{max-height:94vh;overflow-y:auto}
+#modal .sheet>.row:last-child{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 0 calc(16px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom))}
+.banner.chill{display:block;width:100%;text-align:left;font-size:16px;color:var(--ink);line-height:1.5;border-width:2px;border-color:#e0a92e}.banner.chill.red{border-color:var(--ng)}
+.aging{color:#1f4f7a;font-weight:700;font-size:13px}.tag.ok{background:#dcefdf;color:#1f5c2a}.tag.ng{background:var(--ng);color:#fff}
+.sec{font-family:var(--mincho);font-size:20px;margin:16px 0 8px}.sec small{font-size:14px;color:var(--sub);margin-left:8px}
+.bat.now{background:#fff8e3;border:2px solid #e0a92e}.bat.late{background:#fdeeec;border:2px solid var(--ng)}.bat.ok{background:#eef7ef;border-color:#a9d2af}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.steps div{border-radius:8px;background:#efece3;color:var(--sub);padding:7px 4px;text-align:center;font-size:13px;line-height:1.4}.steps b{display:block;font-size:15px}
+.steps .did{background:#dcefdf;color:#1f5c2a}.steps .cur{background:var(--brand);color:#fff}
+.cards{display:grid;gap:12px}.cards .card{margin:0}@media(min-width:900px){.wide .cards{grid-template-columns:1fr 1fr}}
 .due{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .due button{flex:0 0 auto;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;color:var(--ink);line-height:1.25}
 .due button small{display:block;font-weight:400;font-size:12px}
@@ -126,7 +135,7 @@ main.wide{max-width:1180px}
 
 <script>
 'use strict';
-const VERSION = '2.1（2026-12-28）';
+const VERSION = '2.2（2026-12-29）';
 
 /* ====== 小道具 ====== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -215,6 +224,10 @@ function demoSeed() {
       { id: 'seedJ1', no: 'J-お試し1', at: now, staff: '田中', store: '2900000000018', due: dayPlus(1), via: '電話', memo: '10時までに', state: '受付', lines: [{ code: '2000000000015', name: '中華麺（細）', unit: '玉', rate: 8, qty: 200 }, { code: '2100000000012', name: '醤油ダレ 1L', unit: '本', rate: 8, qty: 4 }] },
       { id: 'seedJ2', no: 'J-お試し2', at: now, staff: '佐藤', store: '2900000000032', due: dayPlus(1), via: 'LINE', memo: '', state: '受付', lines: [{ code: '2000000000015', name: '中華麺（細）', unit: '玉', rate: 8, qty: 150 }, { code: '2000000000022', name: '中華麺（太）', unit: '玉', rate: 8, qty: 60 }] }
     ],
+    batches: [
+      { id: 'seedB1', at: now, staff: '工場長', code: '2000000000039', qty: 100, made: dayPlus(-2), until: dayPlus(0), state: '熟成中', chillAt: '', chillBy: '', exp: '', memo: '', upd: now, stateAt: now },
+      { id: 'seedB2', at: now, staff: '工場長', code: '2000000000022', qty: 150, made: dayPlus(0), until: dayPlus(2), state: '熟成中', chillAt: '', chillBy: '', exp: '', memo: '', upd: now, stateAt: now }
+    ],
     stockins: [
       { id: 'seed1', at: now, staff: 'お試し', code: '2000000000015', qty: 300, kind: '製造' },
       { id: 'seed2', at: now, staff: 'お試し', code: '2000000000022', qty: 200, kind: '製造' },
@@ -226,6 +239,8 @@ function demoSeed() {
   };
 }
 function buildMaster(db) {
+  const lim = new Date(Date.now() - 3 * 864e5).toISOString(), bat = db.batches || [];
+  db = { ...db, stockins: [...db.stockins, ...bat.filter(b => b.state === '冷蔵ずみ').map(b => ({ at: b.chillAt, code: b.code, qty: b.qty, exp: b.exp }))] };   // 冷蔵に入れた分だけ在庫に数える
   const stock = {}, base = {}, dead = new Set(db.deliveries.filter(d => d.void).map(d => d.id));
   for (const p of db.products) stock[p.code] = 0;
   for (const s of db.stockins) if (s.counted !== undefined && (!base[s.code] || s.at >= base[s.code].at)) base[s.code] = s;
@@ -247,7 +262,16 @@ function buildMaster(db) {
     for (const x of arr[c].sort((a, b) => (b.exp || '').localeCompare(a.exp || ''))) { const q = Math.min(left, x.qty); if (q > 0) { if (x.exp) m[x.exp] = (m[x.exp] || 0) + q; left -= q; } }
     lots[c] = Object.keys(m).sort().map(e => ({ exp: e, qty: m[e] }));
   }
-  return { last, billed, bills: billsOf(db.bills || [], billed), deps, depLog, orders, lots, settings: db.settings, staff: db.staff, products: db.products, stores: db.stores, prices: db.prices, stock, unpaid, updatedAt: new Date().toISOString() };
+  return { batches: bat.filter(b => b.state === '熟成中' || (b.state === '冷蔵ずみ' && b.stateAt >= lim)), last, billed, bills: billsOf(db.bills || [], billed), deps, depLog, orders, lots, settings: db.settings, staff: db.staff, products: db.products, stores: db.stores, prices: db.prices, stock, unpaid, updatedAt: new Date().toISOString() };
+}
+// 製造の札の動き（お試しと、送る前の画面の表示とで共通）。返すのは［商品、出せる在庫の増減］
+function batchDo(list, action, d) {
+  const i = list.findIndex(b => b.id === d.id), o = list[i], inn = b => b?.state === '冷蔵ずみ' ? b.qty : 0; let b = o;
+  if (action === 'batch') {
+    if (!o) { if (d.upd) return [d.code, 0]; const c = d.state === '冷蔵ずみ'; b = { ...d, state: c ? '冷蔵ずみ' : '熟成中', chillAt: c ? d.at : '', chillBy: c ? d.staff : '', upd: d.at, stateAt: d.at }; list.push(b); }
+    else if (d.upd > o.upd && o.state !== '取消') b = list[i] = { ...o, qty: d.qty, made: d.made, until: d.until, exp: d.exp, memo: d.memo, upd: d.upd };
+  } else if (o && o.state !== d.state && o.state !== '取消') { const c = d.state === '冷蔵ずみ'; b = list[i] = { ...o, state: d.state, stateAt: d.at, chillAt: c ? d.at : '', chillBy: c ? d.staff : '' }; }
+  return [b?.code, inn(b) - inn(o)];
 }
 // 注文の動き（お試しと、送る前の画面の表示とで共通）
 const updOf = o => o.upd || o.at;   // 注文の中身を最後に直した日時
@@ -270,7 +294,7 @@ function demoPayDep(db, p) {
   if (p.over > 0) db.deposits.push({ id: p.id + '-o', no: p.receiptNo, at: p.at, staff: p.staff, store: p.store, kind: '預かった', amount: p.over, method: p.method, note: '多めにもらった分', payId: p.id });
 }
 const Demo = {
-  db() { const d = LS.get('demo_db', null); return d && d.orders ? d : Demo.reset(); },
+  db() { const d = LS.get('demo_db', null); if (!d || !d.orders) return Demo.reset(); d.batches = d.batches || demoSeed().batches; return d; },
   reset() { const db = demoSeed(); LS.set('demo_db', db); return db; },
   handle(action, data) {
     const db = Demo.db();
@@ -302,6 +326,8 @@ const Demo = {
       const o = db.orders.find(x => x.id === data.id); if (o && o.state !== '納品ずみ') o.state = data.state;
     } else if (action === 'count') {
       for (const x of data.items) if (!db.stockins.some(s => s.id === x.id)) db.stockins.push({ id: x.id, at: data.at, staff: data.staff, code: x.code, qty: x.qty, kind: '棚卸', counted: x.counted });
+    } else if (action === 'batch' || action === 'batchState') {
+      batchDo(db.batches, action, data);
     } else if (action === 'stockin') {
       if (!db.stockins.some(s => s.id === data.id)) db.stockins.push(data);
     } else if (action === 'bill' || action === 'cash') {
@@ -370,7 +396,7 @@ function applyMasterEdit(t, action, data) {
 }
 function applyLocal(action, data) {
   if (!M) return;
-  M.deps = M.deps || {}; M.depLog = M.depLog || []; M.orders = M.orders || [];
+  M.deps = M.deps || {}; M.depLog = M.depLog || []; M.orders = M.orders || []; M.batches = M.batches || [];
   const depAdd = (sc, n, row) => { M.deps[sc] = (M.deps[sc] || 0) + n; if (row) M.depLog.push({ store: sc, amount: n, ...row }); };
   const payDep = p => { if (p.dep > 0) depAdd(p.store, -p.dep, { id: p.id + '-d', at: p.at, staff: p.staff, kind: '使った', note: '領収書 ' + p.receiptNo }); if (p.over > 0) depAdd(p.store, p.over, { id: p.id + '-o', at: p.at, staff: p.staff, kind: '預かった', method: p.method, note: '多めにもらった分' }); };
   const paidBill = ids => { M.bills = (M.bills || []).map(b => ({ ...b, ids: b.ids.filter(id => !ids.includes(id)) })).filter(b => b.ids.length); };
@@ -390,6 +416,8 @@ function applyLocal(action, data) {
     for (const x of data.items) M.stock[x.code] = x.counted;
   } else if (action === 'payment') {
     M.unpaid = M.unpaid.filter(u => !data.deliveryIds.includes(u.id)); payDep(data); paidBill(data.deliveryIds);
+  } else if (action === 'batch' || action === 'batchState') {
+    const [c, n] = batchDo(M.batches, action, data); if (n) M.stock[c] = (M.stock[c] || 0) + n; M.batches = M.batches.filter(b => b.state !== '取消');
   } else if (action === 'stockin') {
     M.stock[data.code] = data.counted !== undefined ? data.counted : (M.stock[data.code] || 0) + Number(data.qty);
   } else if (action === 'bill') {
@@ -499,6 +527,12 @@ function mergeLines(lines) {
 
 const server3 = () => isDemo() || M?.ver >= 3;      // 請求書・現金合わせ・集計ができる記録係か
 const server4 = () => isDemo() || M?.ver >= 4;      // 注文・預り金・倉庫の数え入れができる記録係か
+const server5 = () => isDemo() || M?.ver >= 5;      // 製造の札（熟成→冷蔵）が使える記録係か
+const aging = code => server5() ? (M.batches || []).filter(b => b.state === '熟成中' && (!code || b.code === code)).sort((a, b) => (a.until || '9').localeCompare(b.until || '9') || a.at.localeCompare(b.at)) : [];
+const agingQty = (code, to = '9999') => aging(code).reduce((n, b) => n + (to === '9999' || (b.until && b.until <= to) ? b.qty : 0), 0);   // その日までに熟成が終わる予定の数
+const agingText = p => aging(p.code).map(b => `<br><span class="aging">熟成中 ${qtyText(p, b.qty)}${b.until ? `<wbr><span class="nw">（${fmtDue(b.until).replace(/（.*/, '')}まで）</span>` : '（未定）'}</span>`).join('');
+const chillNow = () => aging().filter(b => b.until && b.until <= dayPlus(0));   // 冷蔵に入れる日が来ている札
+const chillBanner = () => { const L = chillNow(); return L.length ? `<button class="banner chill ${L.some(b => b.until < dayPlus(0)) ? 'red' : ''}" data-chill><b>冷蔵に入れる日です</b><br>${L.map(b => { const p = product(b.code) || M.products.find(x => x.code === b.code); return `${esc(p?.name || '')} ${p ? qtyText(p, b.qty) : b.qty}${b.until < dayPlus(0) ? `（${fmtDue(b.until)}の予定）` : ''}`; }).join('・')}</button>` : ''; };
 const depOf = sc => M.deps?.[sc] || 0;               // 預り金の残り
 const openOrders = () => (M.orders || []).filter(o => o.state !== '納品ずみ').sort((a, b) => a.due.localeCompare(b.due) || a.at.localeCompare(b.at));
 const needOf = (code, to = '9999') => openOrders().reduce((n, o) => o.due > to ? n : n + o.lines.reduce((m, l) => m + (l.code === code ? Number(l.qty) : 0), 0), 0);   // 注文で出ていく予定の数
@@ -608,7 +642,7 @@ function go(name, params = {}, push = true) {
   if (push) stack.push({ name, params });
   $('#backBtn').style.visibility = stack.length > 1 ? 'visible' : 'hidden';
   $('#footSlot').innerHTML = '';
-  window.scrollTo(0, 0); $('#view').classList.toggle('wide', name === 'orders');
+  window.scrollTo(0, 0); $('#view').classList.toggle('wide', ['orders', 'making'].includes(name));
   Views[name](params);
 }
 function back() {
@@ -867,6 +901,7 @@ const ICON = {   // ホームのボタンの絵
   deliver: '<path d="M2 7h11v9H2zM13 10h4l4 3.5V16h-8z"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   order: '<path d="M6 3h3l1.5 4.5L8.300 9.200a12 12 0 0 0 6.500 6.500l1.700-2.200L21 15v3a3 3 0 0 1-3.200 3A16 16 0 0 1 3 6.200 3 3 0 0 1 6 3z"/>',
   orders: '<path d="M3 11h18a9 9 0 0 1-5 7.500V20H8v-1.500A9 9 0 0 1 3 11z"/><path d="M8 11c0-2 1-2 1-4M12 11c0-2 1-2 1-4M16 11c0-2 1-2 1-4M14 4l6-2"/>',
+  making: '<circle cx="12" cy="13" r="8"/><path d="M12 8.500V13l3 2M9.500 2.500h5M12 2.500V5"/>',
   collect: '<circle cx="12" cy="12" r="9"/><path d="M8.500 7l3.500 5 3.500-5M12 12v5.500M9 13h6M9 15.500h6"/>',
   deposit: '<path d="M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3"/><path d="M20 11.500h-5a2 2 0 0 0 0 4h5"/>',
   stockin: '<path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v11M8 10.500l4 4 4-4"/>',
@@ -882,7 +917,7 @@ Views.home = () => {
   const unpaidTotal = [...new Set(M.unpaid.map(u => u.store))].reduce((a, sc) => a + unpaidSum(sc), 0);
   const failed = LS.get('failed', []), notices = LS.get('notices', []), dc = draftCart();
   const oo = openOrders(), dueN = d => oo.filter(o => o.due === d).length, lateN = oo.filter(o => o.due < dayPlus(0)).length;
-  const due = oo.filter(o => o.due <= dayPlus(0)).length, short = M.products.filter(p => needOf(p.code, dayPlus(1)) > Math.max(0, M.stock[p.code] ?? 0)).length, owe = new Set(M.unpaid.map(u => u.store)).size;
+  const due = oo.filter(o => o.due <= dayPlus(0)).length, short = M.products.filter(p => needOf(p.code, dayPlus(1)) > Math.max(0, M.stock[p.code] ?? 0) + agingQty(p.code, dayPlus(1))).length, owe = new Set(M.unpaid.map(u => u.store)).size;
   const item = (k, name, sub = '', main = '') => `<button class="big ${main}" data-go="${k}"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const lack = isDemo() ? [] : [!activeProducts().length && '商品', !activeStores().length && 'お店', !goodRegno() && '登録番号', !M.settings.address && '住所'].filter(Boolean);
   $('#view').innerHTML = `${noren}
@@ -891,6 +926,7 @@ Views.home = () => {
     ${failed.length ? `<div class="banner red">送れなかった記録が ${failed.length} 件あります。設定画面で確認してください。</div>` : ''}
     ${notices.length ? `<div class="banner red">${notices.map(n => `⚠ ${esc(n.text)}`).join('<br>')}<br><button class="btn" id="nk">確認した</button></div>` : ''}
     ${lack.length ? `<div class="banner">まだ入っていないもの：<b>${lack.join('・')}</b><br>「お店・商品の設定」で入れてください。</div>` : ''}
+    ${chillBanner()}
     ${lowProducts().length ? `<div class="banner">残りが少ない：<b>${lowProducts().map(p => `${esc(p.name)} ${M.stock[p.code] ?? 0}${esc(p.unit)}`).join('・')}</b></div>` : ''}
     ${nearLots().length ? `<div class="banner ${nearLots().some(x => x.exp < dayPlus(0)) ? 'red' : ''}">賞味期限が近い（目安）：<b>${nearLots().map(x => `${esc(x.p.name)} ${fmtDue(x.exp)}まで 約${x.qty}${esc(x.p.unit)}${x.exp < dayPlus(0) ? ' 期限切れ' : ''}`).join('・')}</b></div>` : ''}
     ${dc ? `<div class="banner">入力の途中：<b>${esc(anyStore(dc.store).name)}</b>（${dc.lines.length}品）<br><button class="btn p" id="ct">続きから</button> <button class="btn" id="cd">捨てる</button></div>` : ''}
@@ -898,6 +934,7 @@ Views.home = () => {
     <div class="grid">
       ${item('deliver', '納品する', 'お店を選んで、ピッ', 'primary')}
       ${server4() ? item('order', '注文を受ける', '電話・FAX・LINE') + item('orders', '注文と作る数', `${lateN ? `<b class="nw" style="color:var(--ng)">おくれ ${lateN}件</b> ` : ''}<span class="nw">きょう ${dueN(dayPlus(0))}件・</span><wbr><span class="nw">あす ${dueN(dayPlus(1))}件</span>`) : ''}
+      ${server5() ? item('making', '製造の状況', `${chillNow().length ? `<b class="nw" style="color:var(--ng)">冷蔵へ ${chillNow().length}件</b> ` : ''}<span class="nw">熟成中 ${aging().length}件</span>`) : ''}
       ${item('collect', '集金する', `<span class="nw">未回収 ${yen(unpaidTotal)}</span>`)}
       ${server4() ? item('deposit', '預り金', `<span class="nw">残り ${yen(Object.values(M.deps || {}).reduce((a, b) => a + b, 0))}</span>`) : ''}
       ${item('stockin', '入庫する', '作った・仕入れた')}${item('stock', '倉庫の在庫')}
@@ -915,6 +952,7 @@ Views.home = () => {
     else go(g);
   });
   $$('[data-j]').forEach(b => b.onclick = () => $(`.grid [data-go=${b.dataset.j}]`).click());
+  if ($('[data-chill]')) $('[data-chill]').onclick = () => $('.grid [data-go=making]').click();
   $('#toSettings').onclick = () => go('settings');
   $('#who').onclick = () => pickStaff();
   if ($('#nk')) $('#nk').onclick = () => { LS.set('notices', []); redrawHome(); };
@@ -1347,16 +1385,27 @@ function boxVal(id, p) {   // 空なら null、変な数なら NaN
   const n = (Number(a?.value) || 0) * (p.box || 1) + Number(b.value || 0);
   return bad || [a, b].some(x => x && (Number(x.value) < 0 || !Number.isInteger(Number(x.value)))) || n > 999999 ? NaN : n;
 }
-function stockinBox(p, after, preset) {   // 入庫の窓。preset＝製造の画面から開いたときの「作る数」
-  let kind = p.kind === '麺' ? '製造' : '仕入';
-  const cur = M.stock[p.code] ?? 0;
-  openModal(`<h3>${esc(p.name)}</h3><p class="muted">いまの在庫：${qtyText(p, cur)}</p>
-    <div class="seg" id="ks">${['製造', '仕入', '廃棄', '棚卸'].map(k => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${k === '棚卸' ? '数え直し' : k === '廃棄' ? '捨てた・試食' : k === '製造' ? '作った' : '仕入れた'}</button>`).join('')}</div>
+/* いつまで熟成するか（日にちは人が決める。まだ決まっていなければ、そのまま記録できる） */
+const untilHTML = (cur, edit) => `<label class="f">いつまで熟成？</label><div class="chips" id="bu">${[1, 2, 3].map(n => `<button type="button" data-u="${dayPlus(n)}">${n === 1 ? 'あす ' : ''}${fmtDue(dayPlus(n))}</button>`).join('')}<button type="button" data-u="">まだ決めない</button>${edit ? '' : '<button type="button" data-u="no">熟成しない</button>'}</div><label class="f">ほかの日</label><input type="date" id="bd" value="${cur || ''}">`;
+function bindUntil(cur) {   // undefined＝まだ選んでいない、''＝まだ決めない、'no'＝熟成しない
+  let v = cur; const show = () => $$('#bu button').forEach(b => b.classList.toggle('on', b.dataset.u === v));
+  $$('#bu button').forEach(b => b.onclick = () => { v = b.dataset.u; $('#bd').value = v === 'no' ? '' : v; show(); });
+  $('#bd').oninput = () => { v = $('#bd').value || undefined; show(); };
+  show(); return () => v;
+}
+const dayNG = (made, until) => !made ? '作った日を入れてください' : made > dayPlus(0) ? '作った日が、先の日にちになっています' : until === undefined ? 'いつまで熟成か、選んでください' : until && until !== 'no' && until < made ? '熟成の日にちが、作った日より前です' : '';
+function stockinBox(p, after, preset, only) {   // 入庫の窓。preset＝製造の画面から開いたときの「作る数」
+  let kind = p.kind === '麺' || only ? '製造' : '仕入', until = () => 'no';
+  const cur = M.stock[p.code] ?? 0, isB = () => kind === '製造' && p.kind === '麺' && server5();   // 麺を作った → 製造の札を1枚作る
+  openModal(`<h3>${esc(p.name)}</h3><p class="muted">いま出せる在庫：${qtyText(p, cur)}</p>
+    <div class="seg" id="ks" ${only ? 'style="display:none"' : ''}>${['製造', '仕入', '廃棄', '棚卸'].map(k => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${k === '棚卸' ? '数え直し' : k === '廃棄' ? '捨てた・試食' : k === '製造' ? '作った' : '仕入れた'}</button>`).join('')}</div>
     <p class="muted" id="kh"></p>
     ${p.box > 1 ? `<div style="font-size:22px">${boxIn('sin', p, preset ? Math.floor(preset / p.box) || '' : '', preset ? preset % p.box || '' : '')}</div>` : `<input class="numbig" data-bs="sin" type="number" inputmode="numeric" placeholder="0" value="${preset || ''}">`}
+    ${p.kind === '麺' && server5() ? `<div id="bw">${untilHTML()}<label class="f">作った日</label><input type="date" id="bm" value="${dayPlus(0)}" max="${dayPlus(0)}"></div>` : ''}
     ${server4() ? `<div id="xw"><label class="f">賞味期限（分かれば）</label><input type="date" id="xp"></div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn grow" id="qc">やめる</button><button class="btn p grow" id="qo">記録する</button></div>`, close => {
-    const hint = () => { $('#kh').textContent = kind === '棚卸' ? '実際に数えた数を入れてください（差を自動で直します）' : kind === '廃棄' ? '減った数を入れてください' : '増えた数を入れてください'; if ($('#xw')) $('#xw').style.display = kind === '製造' || kind === '仕入' ? '' : 'none'; };
+    if ($('#bw')) until = bindUntil();
+    const hint = () => { if ($('#bw')) $('#bw').style.display = isB() ? '' : 'none'; $('#kh').textContent = isB() ? '作った数を入れてください。出せる在庫に入るのは「冷蔵に入れた」を押した時です' : kind === '棚卸' ? `実際に数えた数を入れてください（差を自動で直します）${aging(p.code).length ? '。熟成中の麺は数に入れません' : ''}` : kind === '廃棄' ? '減った数を入れてください' : '増えた数を入れてください'; if ($('#xw')) $('#xw').style.display = kind === '製造' || kind === '仕入' ? '' : 'none'; };
     $$('#ks button').forEach(b => b.onclick = () => { kind = b.dataset.k; $$('#ks button').forEach(x => x.classList.toggle('on', x === b)); hint(); });
     hint(); setTimeout(() => $('#sheet [data-bx], #sheet [data-bs]')?.focus(), 50);
     const ok = () => {
@@ -1364,7 +1413,13 @@ function stockinBox(p, after, preset) {   // 入庫の窓。preset＝製造の�
       if (n === null || Number.isNaN(n)) return toast('数を入れてください');
       if (kind !== '棚卸' && n === 0) return toast('0は記録しません');
       const qty = kind === '棚卸' ? n - cur : kind === '廃棄' ? -n : n;
+      const ng = isB() && dayNG($('#bm').value, until()); if (ng) return toast(ng);
       const send = () => {
+        if (isB()) {
+          const u = until(), no = u === 'no';
+          if (!submit('batch', { id: uid(), at: new Date().toISOString(), staff: cfg.staff, code: p.code, qty: n, made: $('#bm').value, until: no ? '' : u, exp, memo: '', ...(no ? { state: '冷蔵ずみ' } : {}) })) return;
+          close(); toast(`${p.name} ${n}${p.unit}：${no ? '出せる在庫に入れました' : '熟成中にしました'}`); return after();
+        }
         if (!submit('stockin', { id: uid(), at: new Date().toISOString(), staff: cfg.staff, code: p.code, qty, kind, note: kind === '棚卸' ? `数えた数 ${n}（前 ${cur}）` : '', ...(kind === '棚卸' ? { counted: n } : {}), ...(exp ? { exp } : {}) })) return;
         close(); toast(kind === '棚卸' ? `${p.name}：${n}${p.unit} に合わせました` : `${p.name} ${kind === '廃棄' ? '−' : '+'}${n}${p.unit}`); after();
       };
@@ -1380,7 +1435,7 @@ Views.stockin = () => {
     ${camHTML('入れる商品のバーコードをピッ')}
     ${manualHTML}
     <div class="card"><h2>タップでも選べます</h2><div class="chips">
-      ${activeProducts().map(p => `<button class="${p.kind === '麺' ? 'm' : 't'}" data-p="${esc(p.code)}">${esc(p.name)}<br><small class="muted">在庫 ${qtyText(p, M.stock[p.code] ?? 0)}</small></button>`).join('')}
+      ${activeProducts().map(p => `<button class="${p.kind === '麺' ? 'm' : 't'}" data-p="${esc(p.code)}">${esc(p.name)}<br><small class="muted">在庫 ${qtyText(p, M.stock[p.code] ?? 0)}${aging(p.code).length ? `・熟成中 ${agingQty(p.code)}` : ''}</small></button>`).join('')}
     </div></div>`;
   const onCode = code => {
     const p = product(code);
@@ -1400,11 +1455,11 @@ Views.stock = () => {
   const s4 = server4();
   const rows = k => activeProducts().filter(p => p.kind === k).map(p => {
     const n = M.stock[p.code] ?? 0, o = needOf(p.code), lots = M.lots?.[p.code] || [];
-    return `<tr><td>${esc(p.name)}${p.low > 0 && n <= p.low ? ' <span class="tag n">少ない</span>' : ''}${lots.map(x => `<br><span class="${x.exp < dayPlus(0) ? 'neg' : 'muted'}">${fmtDue(x.exp)}まで 約${x.qty}${esc(p.unit)}</span>`).join('')}</td>
+    return `<tr><td>${esc(p.name)}${p.low > 0 && n <= p.low ? ' <span class="tag n">少ない</span>' : ''}${agingText(p)}${lots.map(x => `<br><span class="${x.exp < dayPlus(0) ? 'neg' : 'muted'}">${fmtDue(x.exp)}まで 約${x.qty}${esc(p.unit)}</span>`).join('')}</td>
       <td class="r ${n < 0 ? 'neg' : ''}"><b>${qtyText(p, n)}</b>${p.box > 1 && Math.abs(n) >= p.box ? `<br><span class="muted">${n}${esc(p.unit)}</span>` : ''}</td>${s4 ? `<td class="r muted">${o ? '−' + o : '—'}</td><td class="r ${n - o < 0 ? 'neg' : ''}">${n - o}</td>` : ''}</tr>`; }).join('');
   const table = k => `<div class="card"><h2>${k}</h2><table><tr><th>商品</th><th class="r">いま</th>${s4 ? '<th class="r">注文ぶん</th><th class="r">のこり</th>' : ''}</tr>${rows(k)}</table></div>`;
   $('#view').innerHTML = `${s4 ? `<button class="btn p w100" id="ct" style="margin-bottom:12px;min-height:56px">倉庫の数を入れる（棚卸し）</button>` : ''}${table('麺')}${table('タレ')}
-    <p class="muted">${s4 ? '「注文ぶん」は、これからお店に届ける数です。賞味期限の数は「古い物から先に使った」としたときの目安です。<br>' : ''}マイナスは「入庫の記録が足りない」しるしです。数え直しで合わせられます。<br>更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}</p>
+    <p class="muted">${server5() ? '「いま」は、出せる麺の数です。熟成中の麺は、「冷蔵に入れた」を押すと入ります。<br>' : ''}${s4 ? '「注文ぶん」は、これからお店に届ける数です。賞味期限の数は「古い物から先に使った」としたときの目安です。<br>' : ''}マイナスは「入庫の記録が足りない」しるしです。数え直しで合わせられます。<br>更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}</p>
     <button class="btn w100" id="rf">最新にする</button>`;
   if ($('#ct')) $('#ct').onclick = () => cfg.staff ? go('count') : pickStaff(() => go('count'));
   $('#rf').onclick = async () => { if (await refreshMaster(false)) { toast('最新にしました'); go('stock', {}, false); } };
@@ -1416,7 +1471,7 @@ Views.count = () => {
   const d0 = LS.get('count_draft', null), draft = d0 && d0.demo === isDemo() ? d0.v : {};   // 途中でやめても続きから
   const ps = activeProducts();
   const rows = k => ps.filter(p => p.kind === k).map(p => `<tr><td>${esc(p.name)}<br><span class="muted">アプリの数 ${qtyText(p, M.stock[p.code] ?? 0)}</span></td><td class="r">${boxIn(p.code, p, draft[p.code]?.[0], draft[p.code]?.[1])}</td></tr>`).join('');
-  $('#view').innerHTML = `<div class="banner">倉庫にある数を、<b>数えたとおり</b>に入れてください。空のままの商品は変わりません。0個なら「0」と入れます。</div>
+  $('#view').innerHTML = `<div class="banner">倉庫にある数を、<b>数えたとおり</b>に入れてください。空のままの商品は変わりません。0個なら「0」と入れます。${aging().length ? '<br><b>熟成中の麺は、数に入れないでください</b>（「製造の状況」で別に数えています）。' : ''}</div>
     <div class="card"><h2>麺</h2><table>${rows('麺')}</table></div><div class="card"><h2>タレ</h2><table>${rows('タレ')}</table></div>
     <p class="muted">「箱」の欄は、商品の設定で「1箱の数」を入れると出ます。</p>`;
   foot(`<span class="grow" id="cn"></span><button class="btn p" id="sv" style="min-width:150px">この数に合わせる</button>`);
@@ -1492,16 +1547,17 @@ Views.orders = ({ day = '' } = {}) => {
   const setDay = d => { stack[stack.length - 1].params = { day: d }; go('orders', { day: d }, false); };
   const list = day === 'late' ? late : day ? all.filter(o => o.due === day) : all;
   const upto = day === 'late' ? dayPlus(-1) : day || '9999';
-  const need = M.products.map(p => { const q = list.reduce((n, o) => n + o.lines.reduce((m, l) => m + (l.code === p.code ? Number(l.qty) : 0), 0), 0), st = M.stock[p.code] ?? 0; return { p, q, st, make: Math.min(q, Math.max(0, needOf(p.code, upto) - st)) }; }).filter(x => x.q);
+  const need = M.products.map(p => { const q = list.reduce((n, o) => n + o.lines.reduce((m, l) => m + (l.code === p.code ? Number(l.qty) : 0), 0), 0), st = M.stock[p.code] ?? 0, lack = Math.min(q, Math.max(0, needOf(p.code, upto) - st)); return { p, q, st, lack, make: Math.max(0, lack - agingQty(p.code, upto)) }; }).filter(x => x.q);
   const doneL = (M.orders || []).filter(o => o.state === '納品ずみ').sort((a, b) => b.due.localeCompare(a.due));
   const name = o => anyStore(o.store)?.name || '（消えたお店）', dl = d => d === today ? 'きょう' : d === dayPlus(1) ? 'あす' : '';
-  $('#view').innerHTML = `
+  const enough = x => x.lack ? '<span class="aging">熟成中の分で<wbr>足りる</span>' : '<span class="enough">足りる ✓</span>';
+  $('#view').innerHTML = `${chillBanner()}
     <div class="due"><button data-d="" class="${day ? '' : 'on'}">ぜんぶ<small>${all.length}件</small></button>
       ${late.length ? `<button data-d="late" class="late ${day === 'late' ? 'on' : ''}">おくれ<small>${late.length}件</small></button>` : ''}
       ${days.map(d => `<button data-d="${d}" class="${day === d ? 'on' : ''}">${dl(d) ? dl(d) + ' ' : ''}${fmtDue(d)}<small>${all.filter(o => o.due === d).length}件</small></button>`).join('')}</div>
     <div class="two"><div>
       <div class="card" id="mkCard"><h2>作る数・用意する数</h2>${need.length ? `<table><tr><th>商品</th><th class="r">注文</th><th class="r">倉庫</th><th class="r">足りない数</th></tr>
-        ${need.map(x => `<tr data-mk="${esc(x.p.code)}" data-n="${x.make}" style="cursor:pointer"><td><b>${esc(x.p.name)}</b></td><td class="r">${x.q}</td><td class="r ${x.st < 0 ? 'neg' : ''}">${x.st}</td><td class="r">${x.make ? `<span class="need">${qtyText(x.p, x.make)}</span>` : '<span class="enough">足りる ✓</span>'}</td></tr>`).join('')}</table>
+        ${need.map(x => `<tr data-mk="${esc(x.p.code)}" data-n="${x.make}" style="cursor:pointer"><td><b>${esc(x.p.name)}</b>${agingText(x.p)}</td><td class="r">${x.q}</td><td class="r ${x.st < 0 ? 'neg' : ''}">${x.st}</td><td class="r">${x.make ? `<span class="need">${qtyText(x.p, x.make)}</span>` : enough(x)}</td></tr>`).join('')}</table>
         <p class="muted">行をタップすると「作った・仕入れた」を記録できます。${day && day !== 'late' ? '前の日までの注文に使う分は、先に引いてあります。' : ''}</p>` : '<p class="muted">注文はありません</p>'}</div>
       <div class="row"><button class="btn p grow" id="no">＋ 注文を受ける</button><button class="btn grow" id="pt">紙に出す（A4）</button></div>
     </div><div>
@@ -1516,6 +1572,7 @@ Views.orders = ({ day = '' } = {}) => {
   $$('.due [data-d]').forEach(b => b.onclick = () => setDay(b.dataset.d));
   $$('[data-mk]').forEach(t => t.onclick = () => need1(() => { const p = M.products.find(x => x.code === t.dataset.mk); stockinBox(p, redo, Number(t.dataset.n)); }));
   $('#no').onclick = () => need1(() => go('pickStore', { next: 'order' }));
+  if ($('[data-chill]')) $('[data-chill]').onclick = () => go('making');
   $$('[data-ok]').forEach(b => b.onclick = () => need1(() => { const o = pick(b.dataset.ok); if (!o) return redo(); if (submit('orderState', { id: o.id, state: o.state === '準備OK' ? '受付' : '準備OK', upd: updOf(o), at: new Date().toISOString(), staff: cfg.staff, store: o.store })) redo(); }));
   $$('[data-dv]').forEach(b => b.onclick = () => need1(() => { const o = pick(b.dataset.dv); if (!o) return redo(); const dc = draftCart(); if (dc && dc.orderId !== o.id) return ask('入力の途中があります', `${anyStore(dc.store).name} の入力が途中です。捨てて、この注文を納品しますか？`, '捨てて進む', () => cartFrom(o)); if (dc) { cart = dc; return go('cart'); } cartFrom(o); }));
   $$('[data-ed]').forEach(b => b.onclick = () => need1(() => { const o = pick(b.dataset.ed); if (!o) return redo();
@@ -1526,13 +1583,73 @@ Views.orders = ({ day = '' } = {}) => {
   $('#pt').onclick = () => {
     let a = $('#printArea'); if (!a) { a = document.createElement('div'); a.id = 'printArea'; document.body.appendChild(a); }
     a.innerHTML = `<div class="a4">${isDemo() ? '<p class="c"><b>【お試し】</b></p>' : ''}<h1>製造・配達の表　${day === 'late' ? 'おくれ' : day ? fmtDue(day) : 'ぜんぶ'}</h1><p>${fmtDT(new Date())} 時点</p>
-      <table class="mk"><tr><th>商品</th><th class="r">注文</th><th class="r">倉庫</th><th class="r">足りない数</th></tr>${need.map(x => `<tr><td>${esc(x.p.name)}</td><td class="r">${x.q}</td><td class="r">${x.st}</td><td class="r"><b>${x.make ? qtyText(x.p, x.make) : '−'}</b></td></tr>`).join('')}</table>
+      <table class="mk"><tr><th>商品</th><th class="r">注文</th><th class="r">倉庫</th><th class="r">足りない数</th></tr>${need.map(x => `<tr><td>${esc(x.p.name)}${agingText(x.p)}</td><td class="r">${x.q}</td><td class="r">${x.st}</td><td class="r"><b>${x.make ? qtyText(x.p, x.make) : x.lack ? '熟成中の分で足りる' : '−'}</b></td></tr>`).join('')}</table>
       <table><tr><th>届ける日</th><th>お店</th><th>中身</th><th>メモ</th></tr>${list.map(o => `<tr><td>${fmtDue(o.due)}</td><td>${esc(name(o))}</td><td>${o.lines.map(l => `${esc(l.name)} ${l.qty}${esc(l.unit)}`).join('<br>')}</td><td>${esc(o.memo)}</td></tr>`).join('')}</table></div>`;
     setTimeout(() => window.print(), 100);
   };
+  keepFresh(redo);
+};
+
+/* ====== 製造の状況（作った → 熟成 → 冷蔵。進めるのは人がボタンで。日が来ても勝手には変わらない） ====== */
+Views.making = () => {
+  setTitle('製造の状況');
+  const t = dayPlus(0), all = aging(), now = chillNow(), rest = all.filter(b => !now.includes(b)), done = (M.batches || []).filter(b => b.state === '冷蔵ずみ').sort((a, b) => b.chillAt.localeCompare(a.chillAt));
+  const P = b => M.products.find(x => x.code === b.code) || { code: b.code, name: '（消えた商品）', unit: '' };
+  const days = b => Math.round((Date.parse(b.until) - Date.parse(t)) / 864e5);
+  const tag = b => b.state === '冷蔵ずみ' ? '<span class="tag ok">冷蔵ずみ</span>' : !b.until ? `<span class="tag">日にち未定${days({ until: b.made }) < 0 ? `・作って${-days({ until: b.made })}日` : ''}</span>` : b.until < t ? `<span class="tag ng">${-days(b)}日すぎています</span>` : b.until === t ? '<span class="tag n">きょう冷蔵へ</span>' : `<span class="tag m">あと${days(b)}日</span>`;
+  const card = b => { const ch = b.state === '冷蔵ずみ', p = P(b); return `<div class="card bat ${ch ? 'ok' : b.until && b.until < t ? 'late' : b.until === t ? 'now' : ''}">
+    <div class="row"><b class="grow" style="font-size:20px">${esc(p.name)}　<span class="nw">${qtyText(p, b.qty)}</span></b>${tag(b)}</div>
+    <div class="steps"><div class="did"><b>✓ 作った</b>${fmtDue(b.made)}<br>${esc(b.staff)}</div><div class="${ch ? 'did' : 'cur'}"><b>${ch ? '✓ 熟成' : '熟成中'}</b>${b.until ? `${fmtDue(b.until)}<br>まで` : ch ? 'なし' : 'いつまでか<br>未定'}</div><div class="${ch ? 'did' : ''}"><b>${ch ? '✓ ' : ''}冷蔵</b>${ch ? `${fmtDue(ymd(b.chillAt))}<br>${esc(b.chillBy)}` : 'まだ'}</div></div>
+    ${b.memo ? `<div class="memo">${esc(b.memo)}</div>` : ''}${b.exp ? `<p class="muted" style="margin:4px 0">賞味期限 ${fmtDue(b.exp)}</p>` : ''}
+    <div class="row">${ch ? '<span class="grow"></span>' : `<button class="btn ${b.until && b.until <= t ? 'p' : ''} grow" data-ch="${esc(b.id)}" style="min-height:56px;font-size:19px">冷蔵に入れた</button>`}<button class="btn" data-be="${esc(b.id)}">直す</button></div></div>`; };
+  const sec = (h, L) => L.length ? `<h2 class="sec">${h}<small>${L.length}件</small></h2><div class="cards">${L.map(card).join('')}</div>` : '';
+  $('#view').innerHTML = `<button class="btn p w100" id="mk" style="min-height:60px;font-size:20px;margin-bottom:12px">＋ 麺を作った</button>
+    ${sec('冷蔵に入れる日です', now)}${sec('熟成中', rest)}${all.length ? '' : '<div class="card muted">熟成中の麺はありません。麺を作ったら、上のボタンで入れてください。</div>'}${sec('冷蔵に入れた（3日前まで）', done)}
+    <p class="muted">日にちが来ても、勝手には進みません。「冷蔵に入れた」を押すと、出せる在庫に入ります。<br>この画面は開いたままで、1分ごとに新しくなります。更新：${M.updatedAt ? fmtDT(M.updatedAt) : '—'}</p>`;
+  const redo = () => go('making', {}, false), need1 = f => cfg.staff ? f() : pickStaff(f), pick = id => (M.batches || []).find(b => b.id === id);
+  const set = (b, state, msg) => { if (submit('batchState', { id: b.id, state, at: new Date().toISOString(), staff: cfg.staff })) { toast(msg); redo(); } };
+  const label = b => `${P(b).name}　${qtyText(P(b), b.qty)}（作った日 ${fmtDue(b.made)}）`;
+  $('#mk').onclick = () => need1(() => {
+    const L = activeProducts().filter(p => p.kind === '麺'); if (!L.length) return toast('「お店・商品の設定」で、麺を登録してください');
+    openModal(`<h3>どの麺を作りましたか？</h3><div class="chips">${L.map(p => `<button data-np="${esc(p.code)}" style="min-height:56px">${esc(p.name)}</button>`).join('')}</div><button class="btn w100" id="n0" style="margin-top:12px">やめる</button>`, close => {
+      $('#n0').onclick = close; $$('#sheet [data-np]').forEach(b => b.onclick = () => { close(); stockinBox(product(b.dataset.np), redo, 0, true); });
+    });
+  });
+  $$('[data-ch]').forEach(e => e.onclick = () => need1(() => {
+    const b = pick(e.dataset.ch); if (!b || b.state !== '熟成中') return redo();
+    const ok = () => set(b, '冷蔵ずみ', `${P(b).name} ${qtyText(P(b), b.qty)}：出せる在庫に入れました`);
+    if (b.until && b.until > t) return ask('予定より早いですが、冷蔵に入れましたか？', `${label(b)}　熟成は ${fmtDue(b.until)} まで の予定です。`, '入れた', ok);
+    ok();
+  }));
+  $$('[data-be]').forEach(e => e.onclick = () => need1(() => {
+    const b = pick(e.dataset.be); if (!b) return redo();
+    openModal(`<h3>${esc(P(b).name)}　${qtyText(P(b), b.qty)}</h3><button class="btn p w100" id="e1">数や日にちを直す</button>${b.state === '冷蔵ずみ' ? '<button class="btn w100" id="e3" style="margin-top:10px">まだ冷蔵に入れていない（熟成中に戻す）</button>' : ''}<button class="btn w100" id="e2" style="margin-top:10px;color:var(--ng)">この記録を取り消す</button><button class="btn w100" id="e0" style="margin-top:10px">閉じる</button>`, close => {
+      $('#e0').onclick = close; $('#e1').onclick = () => { close(); batchEdit(b, P(b), redo); };
+      if ($('#e3')) $('#e3').onclick = () => { close(); set(b, '熟成中', '熟成中に戻しました'); };
+      $('#e2').onclick = () => { close(); ask('この記録を取り消しますか？', label(b) + (b.state === '冷蔵ずみ' ? '　出せる在庫からも引かれます。' : ''), '取り消す', () => set(b, '取消', '取り消しました')); };
+    });
+  }));
+  keepFresh(redo);
+};
+function batchEdit(b, p, after) {
+  openModal(`<h3>${esc(p.name)} を直す</h3><label class="f">数（${esc(p.unit)}）</label>${p.box > 1 ? boxIn('sin', p, Math.floor(b.qty / p.box) || '', b.qty % p.box || '') : `<input class="numbig" data-bs="sin" type="number" inputmode="numeric" value="${b.qty}">`}
+    ${untilHTML(b.until, true)}<div class="row"><span class="grow"><label class="f">作った日</label><input type="date" id="bm" value="${esc(b.made)}" max="${dayPlus(0)}"></span><span class="grow"><label class="f">賞味期限</label><input type="date" id="xp" value="${esc(b.exp || '')}"></span></div>
+    <label class="f">メモ（なくてもよい）</label><input id="mm" value="${esc(b.memo || '')}" placeholder="例：寒いので1日のばす">
+    <div class="row" style="margin-top:12px"><button class="btn grow" id="qc">やめる</button><button class="btn p grow" id="qo">保存する</button></div>`, close => {
+    const until = bindUntil(b.until || ''); $('#qc').onclick = close;
+    $('#qo').onclick = () => {
+      const n = boxVal('sin', p); if (!(n > 0)) return toast('数を入れてください');
+      const ng = dayNG($('#bm').value, until()); if (ng) return toast(ng);
+      if (!submit('batch', { id: b.id, at: b.at, upd: new Date().toISOString(), staff: cfg.staff, code: b.code, qty: n, made: $('#bm').value, until: until(), exp: $('#xp').value, memo: $('#mm').value.trim() })) return;
+      close(); toast('直しました'); after();
+    };
+  });
+}
+// 開いたままの画面を、1分ごとに新しくする（窓を開いている間は動かさない）
+function keepFresh(redo) {
   const here = nav, tick = async () => { if (here !== nav) return; const y = scrollY; if (document.visibilityState === 'visible' && !$('#modal').classList.contains('on') && await refreshMaster(true) && here === nav && !$('#modal').classList.contains('on')) { redo(); scrollTo(0, y); } else if (here === nav) setTimeout(tick, 60000); };
   setTimeout(tick, performance.now() - lastFetch > 60000 ? 0 : 60000);
-};
+}
 
 /* ====== 預り金（お店から先に預かったお金） ====== */
 Views.deposit = ({ store: sc }) => {
@@ -1594,7 +1711,7 @@ Views.settings = () => {
       <details style="margin-top:8px"><summary class="muted">記録係のURL（ふつうは空のまま）</summary>
       <input id="au" value="${esc(cfg.apiUrl)}" placeholder="${esc(DEFAULT_API || 'https://script.google.com/macros/s/…/exec')}" style="margin-top:6px"></details>
       <button class="btn p w100" id="as" style="margin-top:10px">保存してつなぐ</button></div>
-    ${failed.length ? `<div class="card"><h2>送れなかった記録（${failed.length}件）</h2>${failed.map(f => `<div class="muted">${esc(({ deliver: '納品', payment: '集金', stockin: '入庫', void: '取り消し', bill: '請求書', cash: '現金合わせ', deposit: '預り金', order: '注文', orderState: '注文の状態', count: '倉庫の数' })[f.action] || '設定の変更')}　${esc(M && anyStore(f.data?.store)?.name || f.data?.label || '')}　${f.data?.at ? fmtDT(f.data.at) : ''}：${esc(f.error)}</div>`).join('')}
+    ${failed.length ? `<div class="card"><h2>送れなかった記録（${failed.length}件）</h2>${failed.map(f => `<div class="muted">${esc(({ deliver: '納品', payment: '集金', stockin: '入庫', batch: '製造', batchState: '製造', void: '取り消し', bill: '請求書', cash: '現金合わせ', deposit: '預り金', order: '注文', orderState: '注文の状態', count: '倉庫の数' })[f.action] || '設定の変更')}　${esc(M && anyStore(f.data?.store)?.name || f.data?.label || '')}　${f.data?.at ? fmtDT(f.data.at) : ''}：${esc(f.error)}</div>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn grow" id="fr">もう一度送る</button><button class="btn grow" id="fc">消す</button></div></div>` : ''}
     <div class="card"><h2>その他</h2>
       <a class="btn w100" href="labels.html" target="_blank">麺・お店のバーコード表を印刷する</a>
